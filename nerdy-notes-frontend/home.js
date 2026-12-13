@@ -17,9 +17,15 @@ const canMove = () => !reduced.matches && typeof Element.prototype.animate === '
 function play(node, frames, delay = 0, duration = 550) {
   if (!canMove()) return;
   active.get(node)?.cancel();
-  const animation = node.animate(frames, {duration, delay, easing:ease, fill:'backwards'});
+  let animation;
+  try {
+    animation = node.animate(frames, {duration, delay, easing:ease, fill:'backwards'});
+  } catch {
+    // Unsupported keyframes must never interrupt search or navigation.
+    return;
+  }
   active.set(node, animation);
-  animation.onfinish = () => {
+  animation.oncancel = animation.onfinish = () => {
     if (active.get(node) === animation) active.delete(node);
   };
 }
@@ -37,7 +43,15 @@ function positions() {
   return new Map(cards.filter(card => !card.hidden).map(card => [card, card.getBoundingClientRect()]));
 }
 
-function rearrange(before) {
+function rearrange(before, previousBottom) {
+  // Ease the adjacent content into place when a row disappears. Only move
+  // visible neighbours, limiting travel when the entire grid collapses.
+  const next = $('#links');
+  const delta = previousBottom - $('#subjects-anchor').getBoundingClientRect().bottom;
+  if (delta && next.getBoundingClientRect().top < innerHeight) {
+    const distance = Math.min(80, Math.max(-32, delta));
+    play(next, [{translate:'0 ' + distance + 'px'}, {translate:'0 0'}], 0, 390);
+  }
   for (const card of cards) {
     active.get(card)?.cancel();
     active.delete(card);
@@ -57,11 +71,12 @@ function rearrange(before) {
       }
     }
   }
-  if (!after.size) play($('#reset'), [{translate:'0 9px'}, {translate:'0 0'}], 0, 300);
+  if (!after.size && before.size) play($('#reset'), [{translate:'0 9px'}, {translate:'0 0'}], 0, 300);
 }
 
 function filterSubjects(initial = false) {
   const before = initial || !canMove() ? null : positions();
+  const previousBottom = before && $('#subjects-anchor').getBoundingClientRect().bottom;
   const query = input.value.trim().toLowerCase();
   let count = 0;
   for (const card of cards) {
@@ -79,7 +94,7 @@ function filterSubjects(initial = false) {
     : year && !cards.some(card => card.dataset.year === year)
       ? 'No subjects are listed for Year ' + year + ' yet.'
       : 'No matching subjects. Try another name or year.';
-  if (before) rearrange(before);
+  if (before) rearrange(before, previousBottom);
 }
 
 filters.forEach(button => button.addEventListener('click', () => {
@@ -179,12 +194,19 @@ function countUp(node, delay) {
 }
 
 function enterSection(section) {
-  const items = section.querySelectorAll('h2, .label, p, a, blockquote, #statsSection > div, small');
+  const items = section.matches('h2') ? [section] :
+    section.querySelectorAll('h2, .label, p, a, blockquote, #statsSection > div, small, .filters button');
   items.forEach((item, i) => {
-    const delay = i * 75;
+    const delay = Math.min(i * (section.matches('footer,.heading') ? 45 : 75), 270);
     if (item.matches('h2')) {
       play(item, [{clipPath:'inset(-10% -5% 100%)', translate:'0 16px'},
                   {clipPath:'inset(-10% -5% -12%)', translate:'0 0'}], delay, 640);
+    } else if (item.matches('blockquote')) {
+      const side = item.previousElementSibling ? 1 : -1;
+      play(item, [
+        {translate:side * 12 + 'px 18px', rotate:side * 1.2 + 'deg', opacity:.15},
+        {translate:'0 0', rotate:'0deg', opacity:1}
+      ], delay, 620);
     } else if (item.matches('#prem-btn')) {
       play(item, [{scale:'.88', translate:'-18px 0'}, {scale:'1.035'}, {scale:'1', translate:'0 0'}], delay, 650);
     } else {
@@ -204,11 +226,18 @@ if ('IntersectionObserver' in window) {
       if (!isIntersecting) continue;
       observer.unobserve(target);
       if (!canMove() || seen.has(target)) continue;
-      if (target.matches('.subject')) enterCard(target, 45 * order++);
+      if (target.matches('.subject')) {
+        // On first paint let the heading lead the grid. Later rows react immediately.
+        const lead = Math.max(0, 390 - performance.now());
+        enterCard(target, lead + 48 * Math.min(order++, 5));
+      }
       else enterSection(target);
     }
   });
-  document.querySelectorAll('.subject, .heading, .reveal, footer').forEach(node => observer.observe(node));
+  // The stats and quotes can be a full screen below their titles on phones.
+  document.querySelectorAll(
+    '.subject, .heading, #links, #about > div, #premium-up, .feedback > *, footer'
+  ).forEach(node => observer.observe(node));
 }
 reduced.addEventListener?.('change', () => {
   if (!reduced.matches) return;

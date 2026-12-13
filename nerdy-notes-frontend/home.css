@@ -175,13 +175,16 @@ body:has(dialog[open]) {overflow:hidden}
   .bar:has(#adminBtn:not([hidden])) .brand {font-size:0}
 }
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after {scroll-behavior:auto!important;animation:none!important;transition:none!important;transform:none!important}
+  .subject:hover,.subject:hover .tile,.subject:hover>svg,.primary:hover,
+  #themeToggle:hover,form:focus-within,a:active,button:active {transform:none!important}
+  *,*::before,*::after {scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
 .subject.pending>svg {animation:wait .8s linear infinite;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%}
 .subject.pending>svg path {visibility:hidden}
 @keyframes wait {to {transform:rotate(360deg)}}
 
 /* Retain the same 800 × 480 illustration coordinates across all breakpoints. */
+.hero > canvas {position:absolute;inset:0;max-width:100%;max-height:100%;pointer-events:none}
 .scene {pointer-events:none}
 .scene canvas {position:absolute;left:0;top:0;width:100%;height:100%}
 .scene.paused canvas {animation-play-state:paused}
@@ -203,6 +206,20 @@ footer a:is(:hover,:focus-visible)::after,#links a:is(:hover,:focus-visible)::af
 .motion :is(p,small,em,.label,h3,cite,strong) {transition:color .38s}
 
 @media (prefers-reduced-motion:no-preference) {
+  /* The magnifier draws in as the search field opens. */
+  @keyframes trace {from {stroke-dashoffset:90} to {stroke-dashoffset:0}}
+  form svg path {
+    stroke-dasharray:90;
+    animation:trace .58s .54s var(--ease) backwards
+  }
+  @keyframes bookmark {
+    from {scale:1 .65;rotate:-12deg}
+    60% {scale:1 1.07;rotate:3deg}
+    to {scale:1;rotate:0deg}
+  }
+  header .brand svg {transform-origin:50% 85%;animation:bookmark .65s var(--ease)}
+  .brand svg {transition:transform .38s var(--ease)}
+  .brand:is(:hover,:focus-visible) svg {transform:perspective(90px) rotateY(-18deg) translateY(-2px)}
   /* Keep all final states visible by default, including with scripts disabled. */
   @keyframes settle {
     from {opacity:.12;translate:0 -12px}
@@ -254,9 +271,11 @@ footer a:is(:hover,:focus-visible)::after,#links a:is(:hover,:focus-visible)::af
   form svg,.primary svg,#links svg,.tile svg,#premium-up .label svg {
     transition:transform .42s var(--ease)
   }
+  form:focus-within svg path {stroke-dashoffset:0!important}
   form:focus-within svg {transform:rotate(-14deg) scale(1.12)}
   nav a::after {transform-origin:left;transition:transform .34s var(--ease)}
-  nav:has(a:not(:first-child):hover) a:first-child::after {transform:scaleX(0)}
+  nav a:focus-visible::after {transform:scaleX(1)}
+  nav:has(a:not(:first-child):is(:hover,:focus-visible)) a:first-child::after {transform:scaleX(0)}
   nav a:nth-child(2) {--order:1}
   nav a:nth-child(3) {--order:2}
   nav a:nth-child(4) {--order:3}
@@ -266,7 +285,14 @@ footer a:is(:hover,:focus-visible)::after,#links a:is(:hover,:focus-visible)::af
   #links a:hover svg,.subject:is(:hover,:focus-visible)>svg {transform:translate(4px,-4px)}
   .subject:is(:hover,:focus-visible) .tile svg {transform:rotate(12deg) scale(1.08)}
   .subject:nth-child(2):hover .tile svg,.subject:nth-child(8):hover .tile svg {transform:rotate(65deg)}
-  .subject:active,button:active,.primary:active {transform:scale(.965);transition-duration:90ms}
+  @media (hover:hover) and (pointer:fine) {
+    .subject:hover {transform:translateY(-5px);box-shadow:0 12px 26px #19362812}
+    .subject:nth-child(5):hover .tile svg {transform:translate(1px,-3px) rotate(9deg)}
+    .subject:nth-child(9):hover .tile svg {transform-origin:20% 80%;transform:rotate(19deg)}
+  }
+  .filters button[aria-pressed=true] {animation:press .32s var(--ease)}
+  @keyframes press {from {scale:.94} 65% {scale:1.025} to {scale:1}}
+  .subject:active,button:active,.primary:active,#prem-btn:active {transform:scale(.965);transition-duration:90ms}
   .subject:active .tile {transform:scale(.91)}
   .filters button:active {transform:scale(.93)}
   #themeToggle svg {animation:turn .48s var(--ease)}
@@ -279,6 +305,14 @@ footer a:is(:hover,:focus-visible)::after,#links a:is(:hover,:focus-visible)::af
     0% {rotate:-20deg;scale:.7}
     55% {rotate:10deg;scale:1.15}
     100% {rotate:0deg;scale:1}
+  }
+  #premium-up {transition:box-shadow .45s var(--ease)}
+  #premium-up:is(:hover,:focus-within) {box-shadow:0 13px 32px #10231d1a}
+  #premium-up.arrived #prem-btn svg {animation:launch .62s .48s var(--ease) backwards}
+  @keyframes launch {
+    from {translate:-8px 8px;opacity:0}
+    65% {translate:2px -2px;opacity:1}
+    to {translate:0 0}
   }
   #premium-up.arrived::before {animation:peel .72s var(--ease)}
   #premium-up.arrived .label svg {animation:nod .68s .22s var(--ease) backwards}
