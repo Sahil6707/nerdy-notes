@@ -90,7 +90,7 @@ window.addEventListener("scroll", revealOnScroll);
 window.addEventListener("load", revealOnScroll);
 
 // 🔥 Wake up backend (Render cold start fix)
-fetch("https://nerdy-notes-backend.onrender.com/api/notes/hello")
+fetch(notesApi + "/notes/hello")
   .catch(() => {}); // ignore errors
 
 async function loadNotes() {
@@ -107,7 +107,7 @@ async function loadNotes() {
     const subject = document.body.dataset.subject;
 
     const res = await fetch(
-      `https://nerdy-notes-backend.onrender.com/api/notes?subject=${subject}`
+      `${notesApi}/notes?subject=${subject}`
     );
 
     const notes = await res.json();
@@ -139,16 +139,16 @@ setTimeout(() => {
   card.style.animationDelay = `${Math.min(index, 5) * 0.055}s`;
 
       card.innerHTML = `
-        <h3>${note.title}</h3>
-        <p>${note.subject}</p>
+        <h3></h3>
+        <p></p>
 
         <div class="note-actions">
-          <a class="preview-btn" href="javascript:void(0)" onclick="previewNote('${note._id}', '${note.fileUrl}')">
+          <a class="preview-btn" href="javascript:void(0)" onclick="previewNote('${note._id}')">
             Preview
           </a>
 
           ${
-            note.isPremium
+            note.isPremium && !localStorage.getItem('token')
               ? `<a class="download-btn" href="../premium.html">Buy ₹19</a>`
               : `<a class="download-btn" href="javascript:void(0)" onclick="downloadNote('${note._id}')">
                   Download
@@ -157,6 +157,8 @@ setTimeout(() => {
         </div>
       `;
 
+      card.querySelector('h3').textContent = note.title;
+      card.querySelector('p').textContent = note.subject;
       container.appendChild(card);
     });
 
@@ -176,8 +178,8 @@ setTimeout(() => {
   }
 }
 
-window.previewNote = function (noteId, fileUrl) {
-  window.open(fileUrl, "_blank");
+window.previewNote = function (noteId) {
+  window.open('../preview.html?id=' + encodeURIComponent(noteId), '_blank', 'noopener');
 };
 
 window.downloadNote = function (noteId) {
@@ -193,10 +195,7 @@ window.downloadNote = function (noteId) {
     return;
   }
 
-  window.open(
-    `https://nerdy-notes-backend.onrender.com/api/notes/download/${noteId}`,
-    "_blank"
-  );
+  saveNote(noteId).catch(error => alert(error.message));
 };
 
 loadNotes();

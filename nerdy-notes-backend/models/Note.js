@@ -11,6 +11,7 @@ const noteSchema = new mongoose.Schema({
     required: true,
   },
 
+  originalName: String,
   fileUrl: {
     type: String,
     required: true,

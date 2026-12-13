@@ -11,13 +11,16 @@ const notesRoutes = require("./routes/notesRoutes");
 const purchaseRoutes = require("./routes/purchaseRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error('Set a strong JWT_SECRET');
 const app = express();
 
 // Connect database
 connectDB();
 
 // Middleware
-app.use(cors());
+const origins = (process.env.FRONTEND_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+if (!origins.length) throw new Error('Set FRONTEND_ORIGINS');
+app.use(cors({ origin:origins, allowedHeaders:['Authorization','Content-Type'] }));
 app.use(express.json());
 
 // Static folder

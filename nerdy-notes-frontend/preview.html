@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="pages.css">
   <script defer src="pages.js"></script>
+  <script src="storage-client.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -26,9 +27,16 @@
 const id = params.get("id");
 
 if (id) {
-  const url = `https://nerdy-notes-backend.onrender.com/api/notes/preview/${id}`;
-
-  document.getElementById("pdfViewer").src = url + "#toolbar=0";
+  const frame = document.getElementById('pdfViewer');
+  pdfLink(id).then(file => {
+    frame.referrerPolicy = 'no-referrer';
+    frame.src = file.url + '#toolbar=0';
+  }).catch(error => {
+    const message = document.createElement('p');
+    message.className = 'wrap directory';
+    message.textContent = error.message;
+    frame.replaceWith(message);
+  });
 }
   // Disable right click
 document.addEventListener("contextmenu", (e) => e.preventDefault());

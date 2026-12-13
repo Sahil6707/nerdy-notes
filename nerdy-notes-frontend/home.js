@@ -250,7 +250,7 @@ reduced.addEventListener?.('change', () => {
   counters.clear();
 });
 // Keep the original Render warm-up independent of directory availability.
-fetch('https://nerdy-notes-backend.onrender.com/api/notes/hello').catch(() => {});
+if (['nerdynotes.in','www.nerdynotes.in'].includes(location.hostname)) fetch('https://nerdy-notes-backend.onrender.com/api/notes/hello').catch(() => {});
 
 // Show progress only for slow navigation, never hold up the link.
 for (const card of cards) {

@@ -13,7 +13,7 @@ message:"Access denied"
 
 try{
 
-const verified = jwt.verify(token,"nerdysecretkey");
+const verified = jwt.verify(token,process.env.JWT_SECRET,{algorithms:['HS256']});
 
 req.user = verified;
 

@@ -1,36 +1,7 @@
-const express = require("express");
-const router = express.Router();
-const Purchase = require("../models/Purchase");
-const authMiddleware = require("../middlewares/authMiddleware");
-
-
-// Buy note
-router.post("/buy", authMiddleware, async (req, res) => {
-
-  try {
-
-    const { noteId, price } = req.body;
-
-    const purchase = new Purchase({
-      user: req.user.id,
-      note: noteId,
-      price
-    });
-
-    await purchase.save();
-
-    res.json({
-      message: "Note purchased successfully"
-    });
-
-  } catch (error) {
-
-    res.status(500).json({
-      message: "Purchase failed"
-    });
-
-  }
-
-});
-
+const router = require('express').Router();
+const auth = require('../middlewares/authMiddleware');
+// Premium is coming soon. Never grant access based on a client-supplied price.
+// Existing purchase records remain valid. A verified payment flow is required
+// before enabling new purchases.
+router.post('/buy', auth, (req,res) => res.status(403).json({message:'Purchases are not open yet'}));
 module.exports = router;

@@ -38,7 +38,7 @@ form.addEventListener("submit", async function (e) {
 
   try {
     const response = await fetch(
-      "https://nerdy-notes-backend.onrender.com/api/notes/upload",
+      notesApi + "/notes/upload",
       {
         method: "POST",
         headers: {
@@ -80,7 +80,7 @@ async function loadNotes() {
   const subjectFilter = document.getElementById("filterSubject").value;
   const yearFilter = document.getElementById("filterYear").value;
 
-  const res = await fetch("https://nerdy-notes-backend.onrender.com/api/notes");
+  const res = await fetch(notesApi + "/notes");
 
   let notes = await res.json();
 
@@ -128,8 +128,8 @@ async function loadNotes() {
 
       div.innerHTML = `
     <div class="note-info">
-      <h3>${note.title}</h3>
-      <p>${note.subject}</p>
+      <h3></h3>
+      <p></p>
       <p>Year ${note.year} • Module ${note.module}</p>
     </div>
 
@@ -144,6 +144,8 @@ async function loadNotes() {
     </div>
     `;
 
+      div.querySelector('h3').textContent = note.title;
+      div.querySelector('p').textContent = note.subject;
       moduleSection.appendChild(div);
     });
 
@@ -162,7 +164,7 @@ async function deleteNote(id) {
   if (!confirm("Delete this note?")) return;
 
   try {
-    await fetch(`https://nerdy-notes-backend.onrender.com/api/notes/${id}`, {
+    await fetch(`${notesApi}/notes/${id}`, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${token}`,
