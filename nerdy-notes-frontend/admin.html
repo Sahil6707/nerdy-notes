@@ -1,21 +1,33 @@
 <!doctype html>
-<html>
-  <head>
-    <title>Admin Panel - Nerdy Notes</title>
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-   
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="styles/admin.css" />
-  </head>
-
-  <body>
-    <div class="admin-container">
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · NerdyNotes</title>
+  <link rel="icon" href="favicon.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>try { if(localStorage.theme === 'dark') document.documentElement.dataset.theme='dark' } catch {}</script>
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="pages.css">
+  <script defer src="pages.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="index.html"><svg viewBox="0 0 36 32" aria-hidden="true"><path fill="currentColor" stroke="none" d="M1 6Q9 6 16 11V29Q10 24 1 24ZM35 6Q27 6 20 11V29Q26 24 35 24ZM6 1Q13 2 18 7Q23 2 30 1V4Q23 5 18 10Q13 5 6 4Z"/></svg>NerdyNotes</a>
+  <div class="actions">
+    
+    <a class="back" href="index.html">← Home</a>
+    <button id="themeToggle" aria-label="Dark theme" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1 1m14 14 1 1M4 20l1-1M19 5l1-1"/></svg></button>
+  </div>
+</div></header>
+<div class="wrap directory">
       <h2>Upload Notes</h2>
 
-      <form id="uploadForm">
+      <form class="fields" id="uploadForm">
+        <label for="title">Note title</label>
         <input type="text" id="title" placeholder="Note Title" required />
 
+        <label for="subject">Subject</label>
         <select id="subject" name="subject">
 
 <option value="math">Engineering Mathematics</option>
@@ -32,6 +44,7 @@
 
 </select>
 
+        <label for="year">Year</label>
         <select id="year" required>
           <option value="">Select Year</option>
 
@@ -41,6 +54,7 @@
           <option value="4">4th Year</option>
         </select>
 
+        <label for="module">Module</label>
         <select id="module" required>
           <option value="">Select Module</option>
 
@@ -55,19 +69,22 @@
           <option value="5">Module 9</option>
         </select>
 
+        <label for="type">Type</label>
         <select id="type">
           <option value="free">Free</option>
           <option value="premium">Premium</option>
         </select>
 
+        <label for="pdfFile">PDF file</label>
         <input type="file" id="pdfFile" required />
 
-        <button id="uploadNote" type="submit">Upload Note</button>
+        <button class="primary" id="uploadNote" type="submit">Upload Note</button>
       </form>
 
       <h2 class="notes-title">Uploaded Notes</h2>
 
       <div class="admin-filters">
+        <label for="filterSubject">Filter by subject</label>
         <select id="filterSubject">
           <option value="">All Subjects</option>
           <option value="math">Mathematics</option>
@@ -83,6 +100,7 @@
           <option value="electrical">Basic Electrical Engineering</option>
         </select>
 
+        <label for="filterYear">Filter by year</label>
         <select id="filterYear">
           <option value="">All Years</option>
           <option value="1">Year 1</option>
@@ -96,5 +114,5 @@
     </div>
 
     <script src="admin.js"></script>
-  </body>
+</body>
 </html>

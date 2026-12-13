@@ -1,27 +1,6 @@
 // Frontend script.js
 
 document.addEventListener("DOMContentLoaded", () => {
-  // THEME TOGGLE
-  const toggleBtn = document.getElementById("themeToggle");
-
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      document.body.classList.toggle("light-mode");
-
-      if (document.body.classList.contains("light-mode")) {
-        localStorage.setItem("theme", "light");
-      } else {
-        localStorage.setItem("theme", "dark");
-      }
-    });
-  }
-
-  // APPLY SAVED THEME
-  const savedTheme = localStorage.getItem("theme");
-  if (savedTheme === "light") {
-    document.body.classList.add("light-mode");
-  }
-
   // FILTER + SEARCH SYSTEM
   const filterButtons = document.querySelectorAll(".filter-btn");
   const cards = document.querySelectorAll(".note-card");
@@ -139,9 +118,9 @@ async function loadNotes() {
     if (notes.length === 0) {
  container.innerHTML = `
   <div class="empty-state">
-    <div class="empty-icon">📭</div>
+    <div class="empty-icon"></div>
     <h2>No notes yet</h2>
-    <p>We're preparing content for you.<br>Check back soon 🚀</p>
+    <p>We're preparing content for you.<br>Check back soon</p>
   </div>
 `;
 container.style.display = "block";
@@ -157,7 +136,7 @@ setTimeout(() => {
       card.classList.add("note-card");
 
        // ✅ ADD THIS LINE HERE
-  card.style.animationDelay = `${index * 0.1}s`;
+  card.style.animationDelay = `${Math.min(index, 5) * 0.055}s`;
 
       card.innerHTML = `
         <h3>${note.title}</h3>
@@ -170,7 +149,7 @@ setTimeout(() => {
 
           ${
             note.isPremium
-              ? `<a class="download-btn" href="premium.html">Buy ₹19</a>`
+              ? `<a class="download-btn" href="../premium.html">Buy ₹19</a>`
               : `<a class="download-btn" href="javascript:void(0)" onclick="downloadNote('${note._id}')">
                   Download
                 </a>`
@@ -192,7 +171,7 @@ setTimeout(() => {
     console.error("Failed to load notes", error);
 
     loader.style.display = "none";
-    container.innerHTML = `<p style="color:red;">Failed to load notes</p>`;
+    container.innerHTML = `<p role="alert">Failed to load notes</p>`;
     container.style.display = "block";
   }
 }
@@ -233,25 +212,16 @@ if (userData && userData.role === "admin") {
 
 // ===== LOGIN POPUP SYSTEM =====
 
-function showPopup(force = false){
-  const popup = document.getElementById("loginPopup");
-
-  if(popup){
-    // 🔥 force means ignore popupShown
-    if(!force && localStorage.getItem("popupShown")) return;
-
-    popup.classList.remove("hidden");
-    document.body.classList.add("no-scroll");
-  }
+const popup = document.getElementById("loginPopup");
+function showPopup(force = false) {
+  if (!popup || popup.open || (!force && localStorage.getItem("popupShown"))) return;
+  popup.showModal();
 }
-window.closePopup = function(){
-  const popup = document.getElementById("loginPopup");
-  if(popup){
-    popup.classList.add("hidden");
-    document.body.classList.remove("no-scroll");
-
-    localStorage.setItem("popupShown", "true");
-  }
+if (popup) {
+  popup.querySelectorAll(".close, .guest").forEach(button => {
+    button.onclick = () => popup.close();
+  });
+  popup.onclose = () => localStorage.setItem("popupShown", "true");
 }
 
 window.addEventListener("load", () => {
@@ -266,7 +236,7 @@ window.addEventListener("load", () => {
     triggered = true;
 
     const popup = document.getElementById("loginPopup");
-    if(popup && popup.classList.contains("hidden")){
+    if(popup && !popup.open){
       showPopup();
     }
   }

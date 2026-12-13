@@ -1,90 +1,39 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-  <title>Environmental Studies - Nerdy Notes</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../style.css">
-<link rel="stylesheet" href="../styles/subjects.css">
-  <!-- <link rel="icon" href="../images/The-Logo.png"> -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Environmental Studies · NerdyNotes</title>
+  <link rel="icon" href="../favicon.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>try { if(localStorage.theme === 'dark') document.documentElement.dataset.theme='dark' } catch {}</script>
+  <link rel="stylesheet" href="../home.css">
+  <link rel="stylesheet" href="../pages.css">
+  <script defer src="../pages.js"></script>
 </head>
 <body data-subject="evs">
-
-<!-- SAME HEADER -->
-
-<header class="header">
-
-  <div class="logo-container">
-    <h1 id="header-text">Nerdy Notes</h1>
-    <span class="college-badge">NIT Srinagar</span>
+<header><div class="wrap bar">
+  <a class="brand" href="../index.html"><svg viewBox="0 0 36 32" aria-hidden="true"><path fill="currentColor" stroke="none" d="M1 6Q9 6 16 11V29Q10 24 1 24ZM35 6Q27 6 20 11V29Q26 24 35 24ZM6 1Q13 2 18 7Q23 2 30 1V4Q23 5 18 10Q13 5 6 4Z"/></svg>NerdyNotes</a>
+  <div class="actions">
+    <span id="welcomeUser"></span>
+    <a class="back" href="../index.html#subjects-anchor">← All subjects</a>
+    <button id="themeToggle" aria-label="Dark theme" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1 1m14 14 1 1M4 20l1-1M19 5l1-1"/></svg></button>
   </div>
-
-  <div id="authSection">
-      <span id="welcomeUser" class="welcome-text"></span>
-  </div>
-
-  <button id="themeToggle" class="theme-toggle">
-      <span class="icon"></span>
-  </button>
-
-</header>
-<!-- SUBJECT HERO -->
-<section class="subject-hero">
-
-    <div class="subject-top">
-  <a href="../index.html#subjects-anchor" class="back-btn">
-<span class="arrow">←</span> All Subjects
-</a>
-</div>
-
-    <h2>Environmental Studies</h2>
-    <p class="subject-subtitle">
-        Organized unit-wise notes for NIT Srinagar students.
-    </p>
-</section>
-<!-- CHAPTERS -->
-<section class="chapters-container" id="notes-container">
-
- 
-
-</section>
-
-<div id="loader" class="loader-wrapper">
-  <div class="spinner"></div>
-  <p class="loading-text">Preparing your study material...</p>
-</div>
-
-<!-- LOGIN POPUP -->
-<div id="loginPopup" class="login-popup hidden">
-
-  <div class="popup-box">
-
-    <button class="close-popup" onclick="closePopup()">×</button>
-
-    <h2>Unlock Full Access 🚀</h2>
-
-    <p>Login to download notes.</p>
-
-    <div class="popup-actions">
-      <a href="../login.html" class="popup-login">Login</a>
-      <a href="../register.html" class="popup-register">Register</a>
-    </div>
-
-    <button class="guest-btn" onclick="closePopup()">
-      Continue as Guest
-    </button>
-
-  </div>
-
-</div>
-
+</div></header>
+<main class="wrap directory">
+  <div class="label"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6M22 9v7"/></svg>NIT Srinagar</div>
+  <h1>Environmental Studies</h1>
+  <p>Unit-wise notes for NIT Srinagar students.</p>
+  <section id="notes-container" aria-label="Study materials"></section>
+  <p id="loader" role="status">Loading notes…</p>
+</main>
+<dialog id="loginPopup" aria-labelledby="title">
+  <button aria-label="Close" class="close">×</button><svg viewBox="0 0 36 32" aria-hidden="true"><path fill="currentColor" stroke="none" d="M1 6Q9 6 16 11V29Q10 24 1 24ZM35 6Q27 6 20 11V29Q26 24 35 24ZM6 1Q13 2 18 7Q23 2 30 1V4Q23 5 18 10Q13 5 6 4Z"/></svg>
+  <h2 id="title">Log in to download</h2>
+  <p>Log in to download notes, or browse subjects and preview PDFs as a guest.</p>
+  <a class="primary" href="../login.html">Log in</a><a href="../register.html">Register</a>
+  <button class="guest">Continue as guest</button>
+</dialog>
 <script src="../script.js" defer></script>
-
-
 </body>
 </html>
-
