@@ -1,7 +1,7 @@
 // One deterministic print, drawn once at a fixed resolution. No animation loop.
 (() => {
   const canvas = document.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.scale(2, 2);
   let seed = 736;
@@ -87,6 +87,30 @@
   bank(592,481,240,126,ink);
   pine(752,457,299,ink);
   pine(696,472,202,ink);
+  // Paint moving details once into tightly cropped layers. The compositor
+  // can then move them without redrawing the forest or lake on every frame.
+  const scene = document.createElement('div');
+  scene.className = 'scene';
+  scene.setAttribute('aria-hidden', 'true');
+  canvas.replaceWith(scene);
+  scene.append(canvas);
+  function layer(name, left, top, width, height) {
+    const part = document.createElement('canvas');
+    part.className = name;
+    part.width = width * 2;
+    part.height = height * 2;
+    Object.assign(part.style, {
+      left: left / 8 + '%', top: top / 4.8 + '%',
+      width: width / 8 + '%', height: height / 4.8 + '%'
+    });
+    const context = part.getContext('2d');
+    if (!context) return;
+    scene.append(part);
+    ctx = context;
+    ctx.scale(2, 2);
+    ctx.translate(-left, -top);
+  }
+  layer('shikara', 350, 350, 170, 72);
   // Shikara and oarsman
   shape([[364,389],[386,394],[475,393],[508,384],[481,400],[390,400]],ink);
   shape([[380,392],[482,392],[502,386],[477,395],[389,395]],'#cb8641');
@@ -100,7 +124,18 @@
     const x=382+random()*97,y=402+random()*12;
     shape([[x,y],[x+random()*20,y]],'#204c4077',1);
   }
+  layer('birds', 220, 40, 385, 80);
   for(const [x,y,s] of [[244,98,10],[270,78,8],[287,106,6],[312,87,5],[566,68,6],[585,57,4]]){
     shape([[x-s,y-3],[x-3,y-2],[x,y],[x+s*.45,y-5],[x+s,y-6]],ink,1.5);
   }
+  // Suspend ambient motion below the fold and in background tabs.
+  let visible = true;
+  const sync = () => scene.classList.toggle('paused', !visible || document.hidden);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(scene);
+  }
+  document.addEventListener('visibilitychange', sync);
 })();

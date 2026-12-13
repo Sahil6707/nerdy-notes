@@ -44,20 +44,20 @@ nav svg {color:#b57d2b;width:17px}
 .primary:hover {color:white;background:#327359;box-shadow:0 5px 14px #142e231a;transform:translateY(-2px)}
 /* The print bleeds to the viewport edge, away from the reading column. */
 .hero {position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-canvas {position:absolute;bottom:0;right:0;width:min(60%,1000px);height:100%;mask-image:linear-gradient(90deg,transparent 18%,#000 50%);animation:pan 1.45s var(--ease);transform-origin:right bottom}
-[data-theme=dark] canvas {filter:brightness(.63) saturate(.8);mask-image:linear-gradient(90deg,transparent 18%,#000 58%),linear-gradient(transparent,#000 56%);mask-composite:intersect}
+ .scene {position:absolute;bottom:0;right:0;width:min(60%,1000px);height:100%;mask-image:linear-gradient(90deg,transparent 18%,#000 50%);transform-origin:right bottom}
+[data-theme=dark]  .scene {filter:brightness(.63) saturate(.8);mask-image:linear-gradient(90deg,transparent 18%,#000 58%),linear-gradient(transparent,#000 56%);mask-composite:intersect}
 .intro {position:relative;padding:clamp(46px,4.6vw,74px) 0}
 .label {display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:1.8px;font-weight:600;text-transform:uppercase;color:var(--accent)}
 .label svg {width:22px;height:22px}
 h1,h2,h3 {font-family:var(--heading);line-height:1.16}
 h1 {font-size:clamp(52px,5.35vw,82px);font-weight:800;letter-spacing:-.059em;margin:19px 0 16px;line-height:1.055}
-h1 span {display:block;animation:rise .7s var(--ease) backwards}
-h1 span+span {animation-delay:.09s}
+h1 span {display:block;}
+
 em {font:italic 1.085em/1 Georgia,serif;letter-spacing:-.055em;color:var(--accent)}
 p,small,cite {color:var(--muted);font-weight:400}
 p {font-size:16px;line-height:1.7}
-.intro p {font-size:clamp(15px,1.22vw,18px);animation:rise .7s .16s var(--ease) backwards}
-form {display:flex;align-items:center;width:min(490px,47%);height:60px;margin-top:29px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 17px 0 20px;gap:13px;color:var(--muted);box-shadow:0 5px 16px #28382a0a,0 1px 3px #28382a0a;transition:.25s;animation:rise .6s .21s var(--ease) backwards}
+.intro p {font-size:clamp(15px,1.22vw,18px);}
+form {display:flex;align-items:center;width:min(490px,47%);height:60px;margin-top:29px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 17px 0 20px;gap:13px;color:var(--muted);box-shadow:0 5px 16px #28382a0a,0 1px 3px #28382a0a;transition:border-color .25s,box-shadow .25s,transform .25s}
 form:focus-within {border-color:var(--accent);box-shadow:0 0 0 4px var(--tint);transform:translateY(-2px)}
 form svg {width:22px;height:22px}
 input {outline:none!important;flex:1;min-width:0;color:var(--text);font-size:16px;height:100%}
@@ -110,19 +110,17 @@ footer {padding:42px 0;border-top:1px solid var(--line)}
 footer .wrap {gap:24px;flex-wrap:wrap}
 footer small {width:100%}
 dialog {width:min(420px,92%);border:none;color:var(--text);background:var(--surface);border-radius:22px;padding:40px 26px 22px;text-align:center}
-dialog[open] {animation:rise .32s var(--ease)}
+
 dialog::backdrop {background:#10231dcc}
 dialog h2 {font-size:26px;margin-top:10px}
 dialog a {width:46%;margin:22px 1% 10px;border:1px solid var(--line);border-radius:10px;padding:12px}
 .close {position:absolute;right:10px;top:8px}
 body:has(dialog[open]) {overflow:hidden}
-@keyframes rise {from {opacity:0;transform:translateY(16px)}}
-@keyframes pan {from {opacity:.25;transform:scale(1.045)}}
-.motion,.motion header,.motion canvas,.motion footer {transition:background-color .38s,color .38s,filter .38s}
+.motion,.motion header,.motion  .scene,.motion footer {transition:background-color .38s,color .38s,filter .38s}
 @media(max-width:1100px){
   .wrap {width:90%}
   #subjects {grid-template-columns:repeat(2,minmax(0,1fr))}
-  canvas {width:60%}
+   .scene {width:60%}
   .intro p {max-width:46%}
 }
 @media(max-width:1200px){#welcome {display:none}}
@@ -145,8 +143,8 @@ body:has(dialog[open]) {overflow:hidden}
   .brand svg {width:30px}
   #account {padding:8px 13px;min-height:37px}
   #account svg,kbd {display:none}
-  canvas {width:100%;height:54vw;mask-image:linear-gradient(transparent,#000 27%)}
-  [data-theme=dark] canvas {mask-image:linear-gradient(transparent,#000 47%)}
+   .scene {width:100%;height:54vw;mask-image:linear-gradient(transparent,#000 27%)}
+  [data-theme=dark]  .scene {mask-image:linear-gradient(transparent,#000 47%)}
   .intro {padding:34px 0 49vw}
   h1 {font-size:min(10.3vw,60px);margin:15px 0 12px}
   .intro p {max-width:350px;font-size:15px}
@@ -182,3 +180,132 @@ body:has(dialog[open]) {overflow:hidden}
 .subject.pending>svg {animation:wait .8s linear infinite;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%}
 .subject.pending>svg path {visibility:hidden}
 @keyframes wait {to {transform:rotate(360deg)}}
+
+/* Retain the same 800 × 480 illustration coordinates across all breakpoints. */
+.scene {pointer-events:none}
+.scene canvas {position:absolute;left:0;top:0;width:100%;height:100%}
+.scene.paused canvas {animation-play-state:paused}
+#statsSection strong {font-variant-numeric:tabular-nums}
+#total {min-width:2ch}
+#premium-up {position:relative;isolation:isolate}
+#premium-up::before {
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+  background:var(--paper);pointer-events:none;opacity:0
+}
+footer a:not(.brand),#links a {position:relative}
+footer a:not(.brand)::after,#links a::after {
+  content:"";position:absolute;bottom:-3px;left:0;right:0;height:1px;
+  background:currentColor;transform:scaleX(0);transform-origin:left;
+  transition:transform .32s var(--ease)
+}
+footer a:is(:hover,:focus-visible)::after,#links a:is(:hover,:focus-visible)::after {transform:scaleX(1)}
+.motion :is(.tile,.hero,form,kbd) {transition:background-color .38s,color .38s,border-color .38s,box-shadow .25s,transform .3s}
+.motion :is(p,small,em,.label,h3,cite,strong) {transition:color .38s}
+
+@media (prefers-reduced-motion:no-preference) {
+  /* Keep all final states visible by default, including with scripts disabled. */
+  @keyframes settle {
+    from {opacity:.12;translate:0 -12px}
+    to {opacity:1;translate:0 0}
+  }
+  @keyframes line {
+    from {clip-path:inset(-12% -6% 105%);translate:0 45%;rotate:1.4deg}
+    to {clip-path:inset(-12% -6% -26%);translate:0 0;rotate:0deg}
+  }
+  @keyframes unfold {
+    from {opacity:.28;translate:0 18px;scale:.92 .8}
+    to {opacity:1;translate:0 0;scale:1}
+  }
+  @keyframes ink {
+    from {opacity:.1;translate:-14px 0}
+    to {opacity:1;translate:0 0}
+  }
+  @keyframes panorama {from {opacity:.3;transform:scale(1.085)}}
+  @keyframes glide {
+    0%,100% {transform:translate(-9%,0) rotate(-.6deg)}
+    25% {transform:translate(-4%,-2.6%) rotate(.5deg)}
+    50% {transform:translate(9%,0) rotate(-.2deg)}
+    75% {transform:translate(4%,-2%) rotate(.6deg)}
+  }
+  @keyframes soar {
+    from {transform:translate(-3%,6%)}
+    to {transform:translate(6%,-14%)}
+  }
+  .scene {animation:panorama 1.65s var(--ease) backwards}
+  .shikara {animation:glide 16s ease-in-out infinite}
+  .birds {animation:soar 11s ease-in-out infinite alternate}
+  @supports (animation-timeline:view()) {
+    .hero {view-timeline-name:--lake}
+    @keyframes depth {to {translate:0 7%}}
+    .scene {
+      animation:panorama 1.65s var(--ease) backwards,depth linear both;
+      animation-timeline:auto,--lake;
+      animation-range:normal,exit 0% exit 100%;
+    }
+  }
+  header .brand,.actions {animation:settle .55s var(--ease) backwards}
+  .actions {animation-delay:.16s}
+  .intro .label {animation:ink .55s .08s var(--ease) backwards}
+  h1 span {animation:line .78s .1s var(--ease) backwards;transform-origin:left center}
+  h1 span+span {animation-delay:.24s}
+  .intro p {animation:ink .6s .38s var(--ease) backwards}
+  form {transform-origin:left;animation:unfold .62s .44s var(--ease) backwards}
+  form:focus-within {opacity:1!important;translate:none!important;scale:1!important}
+  form svg,.primary svg,#links svg,.tile svg,#premium-up .label svg {
+    transition:transform .42s var(--ease)
+  }
+  form:focus-within svg {transform:rotate(-14deg) scale(1.12)}
+  nav a::after {transform-origin:left;transition:transform .34s var(--ease)}
+  nav:has(a:not(:first-child):hover) a:first-child::after {transform:scaleX(0)}
+  nav a:nth-child(2) {--order:1}
+  nav a:nth-child(3) {--order:2}
+  nav a:nth-child(4) {--order:3}
+  nav a:nth-child(5) {--order:4}
+  nav a {animation:settle .5s calc(.04s * var(--order,0)) var(--ease) backwards}
+  .primary:hover svg {transform:translateX(4px)}
+  #links a:hover svg,.subject:is(:hover,:focus-visible)>svg {transform:translate(4px,-4px)}
+  .subject:is(:hover,:focus-visible) .tile svg {transform:rotate(12deg) scale(1.08)}
+  .subject:nth-child(2):hover .tile svg,.subject:nth-child(8):hover .tile svg {transform:rotate(65deg)}
+  .subject:active,button:active,.primary:active {transform:scale(.965);transition-duration:90ms}
+  .subject:active .tile {transform:scale(.91)}
+  .filters button:active {transform:scale(.93)}
+  #themeToggle svg {animation:turn .48s var(--ease)}
+  @keyframes turn {from {rotate:-65deg;scale:.6}}
+  @keyframes peel {
+    from {opacity:1;clip-path:inset(0)}
+    to {opacity:1;clip-path:inset(0 0 0 100%)}
+  }
+  @keyframes nod {
+    0% {rotate:-20deg;scale:.7}
+    55% {rotate:10deg;scale:1.15}
+    100% {rotate:0deg;scale:1}
+  }
+  #premium-up.arrived::before {animation:peel .72s var(--ease)}
+  #premium-up.arrived .label svg {animation:nod .68s .22s var(--ease) backwards}
+  #premium-up:is(:hover,:focus-within) .label svg {transform:rotate(-10deg) scale(1.14)}
+  #prem-btn:hover svg {transform:translate(3px,-3px)}
+  #prem-btn:hover {transform:translateY(-3px)}
+  /* Native discrete transitions preserve the dialog focus trap and Escape. */
+  dialog {
+    opacity:0;transform:translateY(13px) scale(.96);
+    transition:opacity .2s,transform .25s var(--ease),display .25s allow-discrete,overlay .25s allow-discrete
+  }
+  dialog[open] {opacity:1;transform:none}
+  dialog::backdrop {
+    opacity:0;transition:opacity .22s,display .25s allow-discrete,overlay .25s allow-discrete
+  }
+  dialog[open]::backdrop {opacity:1}
+  dialog[open]>svg {animation:nod .55s var(--ease)}
+  @starting-style {
+    dialog[open] {opacity:0;transform:translateY(20px) scale(.94)}
+    dialog[open]::backdrop {opacity:0}
+  }
+  @media(max-width:960px) {
+    nav {opacity:0;transform:translateY(-12px);transition:opacity .19s,transform .24s var(--ease),display .24s allow-discrete}
+    nav.open {opacity:1;transform:none}
+    nav:not(.open) {pointer-events:none}
+    @starting-style {nav.open {opacity:0;transform:translateY(-12px)}}
+    #toggle svg {transition:rotate .34s var(--ease)}
+    #toggle[aria-expanded=true] svg {rotate:90deg}
+  }
+}

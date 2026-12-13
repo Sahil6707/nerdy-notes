@@ -9,23 +9,66 @@ function read(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 
-function reveal(element, delay = 0) {
-  if (reduced.matches || !element.animate) return;
-  element.animate([{opacity:.45, translate:'0 10px'}, {opacity:1, translate:'0 0'}],
-    {duration:350, delay, easing:'ease-out', fill:'backwards'});
+const ease = 'cubic-bezier(.19,.78,.23,1)';
+const active = new Map();
+const canMove = () => !reduced.matches && typeof Element.prototype.animate === 'function';
+
+// Use individual transforms so a pointer hover can overlap a scroll reveal.
+function play(node, frames, delay = 0, duration = 550) {
+  if (!canMove()) return;
+  active.get(node)?.cancel();
+  const animation = node.animate(frames, {duration, delay, easing:ease, fill:'backwards'});
+  active.set(node, animation);
+  animation.onfinish = () => {
+    if (active.get(node) === animation) active.delete(node);
+  };
 }
 
-function filterSubjects() {
+const seen = new WeakSet();
+function enterCard(card, delay) {
+  seen.add(card);
+  play(card, [{translate:'0 25px', scale:'.97', opacity:.2}, {translate:'0 0', scale:'1', opacity:1}], delay);
+  play(card.querySelector('.tile svg'), [{rotate:'-24deg', scale:'.65'}, {rotate:'5deg', scale:'1.1'}, {rotate:'0deg', scale:'1'}], delay + 55);
+}
+
+// Measure only during filtering, never on scroll. Capture the current visual
+// position before cancelling in-flight moves so rapid typing stays continuous.
+function positions() {
+  return new Map(cards.filter(card => !card.hidden).map(card => [card, card.getBoundingClientRect()]));
+}
+
+function rearrange(before) {
+  for (const card of cards) {
+    active.get(card)?.cancel();
+    active.delete(card);
+  }
+  const after = positions();
+  let index = 0;
+  for (const [card, rect] of after) {
+    if (rect.top >= innerHeight || rect.bottom <= 0) continue;
+    const from = before.get(card);
+    if (!from || from.top > innerHeight || from.bottom < 0) {
+      enterCard(card, index++ * 32);
+    } else {
+      seen.add(card);
+      const x = from.left - rect.left, y = from.top - rect.top;
+      if (Math.abs(x) + Math.abs(y) > 1) {
+        play(card, [{translate:x + 'px ' + y + 'px'}, {translate:'0 0'}], 0, 360);
+      }
+    }
+  }
+  if (!after.size) play($('#reset'), [{translate:'0 9px'}, {translate:'0 0'}], 0, 300);
+}
+
+function filterSubjects(initial = false) {
+  const before = initial || !canMove() ? null : positions();
   const query = input.value.trim().toLowerCase();
   let count = 0;
   for (const card of cards) {
     const title = card.querySelector('h3').textContent.toLowerCase();
     const matches = title.includes(query) || card.dataset.alias.split(' ').includes(query);
     card.hidden = Boolean((year && card.dataset.year !== year) || !matches);
-    if (!card.hidden) {
-      reveal(card, Math.min(count, 5) * 28);
-      count++;
-    }
+    if (!card.hidden) count++;
   }
   for (const button of filters) button.setAttribute('aria-pressed', button.dataset.year === year);
   $('kbd').hidden = Boolean(input.value);
@@ -36,13 +79,14 @@ function filterSubjects() {
     : year && !cards.some(card => card.dataset.year === year)
       ? 'No subjects are listed for Year ' + year + ' yet.'
       : 'No matching subjects. Try another name or year.';
+  if (before) rearrange(before);
 }
 
 filters.forEach(button => button.addEventListener('click', () => {
   year = button.dataset.year;
   filterSubjects();
 }));
-input.addEventListener('input', filterSubjects);
+input.addEventListener('input', () => filterSubjects());
 $('form').addEventListener('reset', event => {
   event.preventDefault();
   input.value = '';
@@ -63,7 +107,7 @@ $('form').onsubmit = event => {
 };
 $('#total').textContent = cards.length;
 $('#resources').textContent = document.querySelectorAll('#links a').length;
-filterSubjects();
+filterSubjects(true);
 
 const menu = $('#menu');
 function toggleMenu(open) {
@@ -119,15 +163,63 @@ if (read('token') && user) {
     try { localStorage.setItem('popupShown','true'); } catch {}
   };
 }
+// The number remains the accessible label while its visual digits count up.
+const counters = new Map();
+function countUp(node, delay) {
+  const end = Number(node.textContent);
+  const start = performance.now() + delay;
+  node.setAttribute('aria-label', String(end));
+  function tick(now) {
+    const t = Math.min(1, Math.max(0, (now - start) / 900));
+    node.textContent = Math.round(end * (1 - (1 - t) ** 2));
+    if (t < 1) counters.set(node, {id:requestAnimationFrame(tick), end});
+    else counters.delete(node);
+  }
+  tick(performance.now());
+}
+
+function enterSection(section) {
+  const items = section.querySelectorAll('h2, .label, p, a, blockquote, #statsSection > div, small');
+  items.forEach((item, i) => {
+    const delay = i * 75;
+    if (item.matches('h2')) {
+      play(item, [{clipPath:'inset(-10% -5% 100%)', translate:'0 16px'},
+                  {clipPath:'inset(-10% -5% -12%)', translate:'0 0'}], delay, 640);
+    } else if (item.matches('#prem-btn')) {
+      play(item, [{scale:'.88', translate:'-18px 0'}, {scale:'1.035'}, {scale:'1', translate:'0 0'}], delay, 650);
+    } else {
+      play(item, [{translate:section.id === 'links' ? '-16px 0' : '0 18px', opacity:.15},
+                  {translate:'0 0', opacity:1}], delay);
+    }
+    const number = item.querySelector('strong');
+    if (number) countUp(number, delay);
+  });
+  if (section.id === 'premium-up') section.classList.add('arrived');
+}
+
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) {
-      reveal(entry.target);
-      observer.unobserve(entry.target);
+    let order = 0;
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      if (!canMove() || seen.has(target)) continue;
+      if (target.matches('.subject')) enterCard(target, 45 * order++);
+      else enterSection(target);
     }
   });
-  document.querySelectorAll('.reveal').forEach(section => observer.observe(section));
+  document.querySelectorAll('.subject, .heading, .reveal, footer').forEach(node => observer.observe(node));
 }
+reduced.addEventListener?.('change', () => {
+  if (!reduced.matches) return;
+  for (const animation of active.values()) animation.cancel();
+  active.clear();
+  for (const [node, {id, end}] of counters) {
+    cancelAnimationFrame(id);
+    node.textContent = end;
+  }
+  counters.clear();
+});
 // Keep the original Render warm-up independent of directory availability.
 fetch('https://nerdy-notes-backend.onrender.com/api/notes/hello').catch(() => {});
 
