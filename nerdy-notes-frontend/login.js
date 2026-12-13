@@ -14,17 +14,6 @@ window.location.href = "index.html";
 }
 
 
-/* ENTER KEY LOGIN */
-
-document.addEventListener("keypress",function(e){
-
-if(e.key === "Enter"){
-loginUser();
-}
-
-});
-
-
 /* TOAST FUNCTION */
 
 function showToast(message,type="success"){
@@ -92,7 +81,7 @@ if(!response.ok){
 showToast(data.message || "Invalid login","error");
 
 loginBtn.disabled = false;
-loginBtn.innerText = "Login";
+loginBtn.innerText = "Log in";
 
 return;
 }
@@ -114,30 +103,15 @@ localStorage.setItem("user",JSON.stringify(data.user));
 
 // CHECK if user had clicked download before login
 const pending = localStorage.getItem("pendingDownload");
-const fromPopup = localStorage.getItem("fromDownloadPopup");
-
-// 🔥 ONLY download if login came from popup
-if (pending && fromPopup === "true") {
-
-  window.open(
-    `https://nerdy-notes-backend.onrender.com/api/notes/download/${pending}`,
-    "_blank"
-  );
-
-  // cleanup
-  localStorage.removeItem("pendingDownload");
-  localStorage.removeItem("fromDownloadPopup");
-}
-
+// Consume the pending download once, even when it came from the popup.
 if (pending) {
   window.open(
     `https://nerdy-notes-backend.onrender.com/api/notes/download/${pending}`,
     "_blank"
   );
-
   localStorage.removeItem("pendingDownload");
+  localStorage.removeItem("fromDownloadPopup");
 }
-
 
 /* REDIRECT */
 
@@ -150,7 +124,7 @@ setTimeout(() => {
 showToast("Server error","error");
 
 loginBtn.disabled = false;
-loginBtn.innerText = "Login";
+loginBtn.innerText = "Log in";
 
 }
 
