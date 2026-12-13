@@ -43,8 +43,8 @@ test('student login, free and premium PDFs, purchase checks, admin upload and re
   const admin = jwt.sign({id:String(student._id),role:'admin'},process.env.JWT_SECRET);
   const call = (route,key,method='GET',body) => fetch(origin+route,{method,body,
     headers:key ? {Authorization:'Bearer '+key} : {}});
-  notes.set('free',{_id:'free',subject:'math',isPremium:false});
-  notes.set('paid',{_id:'paid',subject:'physics',isPremium:true});
+  notes.set('free',{_id:'free',title:'Free',subject:'math',isPremium:false});
+  notes.set('paid',{_id:'paid',title:'Paid',subject:'physics',isPremium:true});
   assert.equal((await call('/notes/preview/free?link=1')).status,200);
   assert.equal((await call('/notes/download/free?link=1')).status,401);
   assert.equal((await call('/notes/download/free?link=1',token)).status,200);

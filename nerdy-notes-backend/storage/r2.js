@@ -1,6 +1,5 @@
 'use strict';
 const { createHash } = require('node:crypto');
-const { AwsClient } = require('aws4fetch');
 
 const hash = (bytes, algorithm = 'sha256') => createHash(algorithm).update(bytes).digest('hex');
 const maxBytes = 50 * 1024 * 1024;
@@ -33,6 +32,7 @@ function r2(env = process.env, transport = fetch) {
     R2_SECRET_ACCESS_KEY: secretAccessKey } = env;
   if (!/^[0-9a-f]{32}$/.test(account || '') || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket || '') ||
       !accessKeyId || !secretAccessKey) throw new Error('Missing R2 configuration');
+  const { AwsClient } = require('aws4fetch');
   const client = new AwsClient({ accessKeyId, secretAccessKey, service:'s3', region:'auto' });
   function url(key) {
     if (!/^(imports|uploads)\/[a-f0-9-]{36}\/[a-f0-9]{64}\.pdf$/.test(key)) throw new Error('Invalid key');

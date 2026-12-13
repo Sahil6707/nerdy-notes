@@ -35,15 +35,23 @@ async function run(mode, inventory, dir, transport = fetch, env = process.env) {
   fs.mkdirSync(dir, {recursive:true, mode:0o700});
   const save = (file, data) => fs.writeFileSync(file, data, {flag:'wx', mode:0o600});
   const entries = [];
+  let missing = 0;
   for (const item of objects) {
     if (!/^[\w .()-]+\.pdf$/i.test(item.name) ||
         item.source !== base.origin + '/storage/v1/object/public/notes/' + encodeURIComponent(item.name) ||
         (item.note && item.note.fileUrl !== item.source)) throw new Error('Unexpected source mapping');
     const file = path.join(dir, item.name);
     if (!fs.existsSync(file) && mode === 'backup') {
-      const data = await readBytes(await transport(item.source, {
+      const response = await transport(item.source, {
         redirect:'error', signal:AbortSignal.timeout(120000)
-      }));
+      });
+      if (response.status === 404) {
+        await response.body?.cancel();
+        console.error('Missing source', item.id);
+        missing++;
+        continue;
+      }
+      const data = await readBytes(response);
       check(item, data);
       save(file, data);
     }
@@ -51,6 +59,7 @@ async function run(mode, inventory, dir, transport = fetch, env = process.env) {
     entries.push({...item, sha256});
     console.log('Checked local PDF', entries.length, 'of', objects.length);
   }
+  if (missing) throw new Error('Incomplete backup. Missing files: ' + missing);
   let target = null;
   if (mode !== 'backup') {
     const dest = r2(env, transport);
@@ -74,7 +83,8 @@ async function run(mode, inventory, dir, transport = fetch, env = process.env) {
 }
 module.exports = { run, check };
 if (require.main === module) {
-  require('dotenv').config();
+  // Recovery works with Node 22 alone, including on a clean backup machine.
+  if (fs.existsSync('.env')) process.loadEnvFile();
   run(...process.argv.slice(2,5)).catch(error => {
     console.error(error.message);
     process.exitCode = 1;

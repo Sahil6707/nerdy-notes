@@ -32,6 +32,11 @@ app.use("/api/notes", notesRoutes);
 app.use("/api/purchase", purchaseRoutes);
 app.use("/api/admin", adminRoutes);
 
+// Only serve the staging UI locally on explicit opt-in.
+if (process.env.NODE_ENV === 'development' && process.env.LOCAL_NOTES_UI === '1') {
+  app.use(express.static(path.join(__dirname, '../nerdy-notes-frontend')));
+}
+
 // Test route
 app.get("/", (req, res) => {
   res.send("Nerdy Notes API Running");
@@ -44,6 +49,6 @@ app.get("/test", (req, res) => {
 // Port
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.LOCAL_NOTES_UI === '1' ? '127.0.0.1' : undefined, () => {
   console.log(`Server running on port ${PORT}`);
 });
