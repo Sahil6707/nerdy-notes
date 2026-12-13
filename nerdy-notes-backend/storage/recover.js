@@ -3,7 +3,7 @@
 // No database writes. Each completed file survives an interrupted run.
 const fs = require('node:fs');
 const path = require('node:path');
-const { hash, validatePdf, readBytes, r2 } = require('./r2');
+const { hash, validatePdf, readBytes, filebase } = require('./filebase');
 const { randomUUID } = require('node:crypto');
 
 function sourceTag(bytes, tag) {
@@ -56,14 +56,21 @@ async function run(mode, inventory, dir, transport = fetch, env = process.env) {
       save(file, data);
     }
     const sha256 = check(item, fs.readFileSync(file));
-    entries.push({...item, sha256});
+    const entry = {...item, sha256, objectKey:null};
+    // Older source inventories can contain a null destination placeholder.
+    for (const key of Object.keys(entry)) {
+      if (key.endsWith('Key') && key !== 'objectKey' && entry[key] === null) delete entry[key];
+    }
+    entries.push(entry);
     console.log('Checked local PDF', entries.length, 'of', objects.length);
   }
   if (missing) throw new Error('Incomplete backup. Missing files: ' + missing);
   let target = null;
   if (mode !== 'backup') {
-    const dest = r2(env, transport);
-    target = {account:dest.account, bucket:dest.bucket};
+    if (entries.reduce((total, item) => total + item.metadata.size, 0) > 5e9)
+      throw new Error('Inventory exceeds the free storage allowance');
+    const dest = filebase(env, transport);
+    target = {provider:'filebase', bucket:dest.bucket};
     for (const item of entries) {
       const prefix = 'imports/' + item.id;
       const key = prefix + '/' + item.sha256 + '.pdf';
@@ -72,8 +79,9 @@ async function run(mode, inventory, dir, transport = fetch, env = process.env) {
         if (check(item, data) !== item.sha256) throw new Error('Backup changed');
         await dest.put(prefix, data);
       } else await dest.verify(key, item.sha256);
-      item.r2Key = key;
+      item.objectKey = key;
     }
+    if (mode === 'verify') target.listed = await dest.audit(entries);
   }
   const report = path.join(dir, mode + '-' + randomUUID() + '.json');
   save(report, JSON.stringify({ mode, target, checkedAt:new Date(), count:entries.length,

@@ -1,7 +1,7 @@
 name: Isolated PDF checks
 on:
   push:
-    branches: [dev/r2-recovery]
+    branches: [dev/cardless-storage]
 permissions:
   contents: read
 jobs:

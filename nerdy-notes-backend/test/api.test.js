@@ -24,8 +24,8 @@ test('student login, free and premium PDFs, purchase checks, admin upload and re
     .map(({fileUrl,...n})=>n)})});
   const storagePath = require.resolve('../storage/notes');
   require.cache[storagePath] = {loaded:true,exports:()=>({
-    locate:async ()=>'https://example.r2.cloudflarestorage.com/test/note.pdf',
-    upload:async ()=>'r2://test/fixture'
+    locate:async ()=>'https://s3.filebase.io/test/note.pdf',
+    upload:async ()=>'filebase://test/fixture'
   })};
   const app = express();
   app.use(express.json());

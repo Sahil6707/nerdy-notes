@@ -5,7 +5,7 @@ const Purchase = require('../models/Purchase');
 const auth = require('../middlewares/authMiddleware');
 const admin = require('../middlewares/adminMiddleware');
 const upload = require('../middlewares/upload');
-const { validatePdf } = require('../storage/r2');
+const { validatePdf } = require('../storage/filebase');
 const store = require('../storage/notes')();
 const router = express.Router();
 const fields = '-fileUrl -uploadedBy';
@@ -62,7 +62,7 @@ async function serve(req,res,download) {
   try {
     const url = await store.locate(note);
     const name = note.title.replace(/[^a-zA-Z0-9 ._-]/g,'_') + '.pdf';
-    if (req.query.link === '1' && new URL(url).hostname.endsWith('.r2.cloudflarestorage.com'))
+    if (req.query.link === '1' && new URL(url).hostname === 's3.filebase.io')
       return res.json({url,name});
     const upstream = await fetch(url,{redirect:'error',signal:AbortSignal.timeout(120000)});
     if (upstream.status !== 200 || !/^application\/pdf\b/i.test(upstream.headers.get('content-type') || '')) {

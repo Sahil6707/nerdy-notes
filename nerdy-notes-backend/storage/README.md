@@ -17,14 +17,19 @@ The ETag check assumes 5 MiB multipart boundaries for multipart objects.
 If a tag differs, stop and establish the original part size or independent checksums.
 Do not skip integrity validation. Keep unreferenced PDFs, even those with identical tags.
 
-## Isolated R2 test
+## Isolated Filebase test
 
-Use a private, empty R2 Standard bucket only after checking free allowances and
+Use a private, empty Filebase S3 object storage (non-IPFS) bucket only after checking free allowances and
 billing status. Disable public URLs and custom domains. Set the bucket's S3 CORS
 configuration from storage/cors.json for the local UI. For a hosted test, replace
 the origin with the exact HTTPS staging origin. No wildcard writes or credentials.
 Use bucket-scoped object read/write credentials via server secrets only.
-Set R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.
+Set FILEBASE_BUCKET, FILEBASE_ACCESS_KEY_ID and FILEBASE_SECRET_ACCESS_KEY.
+The account must remain on Free without payment details. Check storage, operations
+and bandwidth before staging. Budget two complete reads for transfer and verification.
+Filebase's detailed free plan documentation caps bandwidth at 5 GB per month.
+A 403 must stop the migration. Do not retry by making the bucket public.
+Tigris is excluded until the provider confirms zero financial liability on exhaustion.
 Install with npm ci --legacy-peer-deps. Run npm test before connecting a real bucket.
 
     node storage/recover.js transfer /private/NerdyNotes-inventory.json /private/documents
@@ -44,13 +49,13 @@ FRONTEND_ORIGINS=http://127.0.0.1:5000 and an isolated MONGO_URI.
 Set JWT_SECRET to a unique random server secret of at least 32 characters.
 Never reuse the old embedded key. A rotation requires signing in again.
 Use development users and verified purchase fixtures. No real purchases.
-Set NOTE_STORAGE=r2 and R2_VERIFIED_MANIFEST to the absolute path of the
+Set NOTE_STORAGE=filebase and FILEBASE_VERIFIED_MANIFEST to the absolute path of the
 verify receipt (not transfer). Start node server.js and visit http://127.0.0.1:5000.
 Outside local testing, the UI needs a same-origin staging API reverse proxy.
 The Vercel branch preview alone is static and cannot run the API.
 
 Rollback by setting NOTE_STORAGE=supabase with SUPABASE_URL and SUPABASE_KEY
-and restarting the API. Keep R2 credentials and the same bucket so new R2-only
+and restarting the API. Keep Filebase credentials and the same bucket so new Filebase-only
 uploads still resolve. Never roll back by reverting just the frontend or deleting
 objects. Supabase reads require its restriction to be lifted. Existing MongoDB URLs
 remain untouched. The old public bucket cannot protect legacy premium files.

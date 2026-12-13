@@ -20,7 +20,7 @@ async function pdfLink(id, download = false) {
   }
   const {url,name} = await response.json();
   const target = new URL(url);
-  if (target.protocol !== 'https:' || !target.hostname.endsWith('.r2.cloudflarestorage.com'))
+  if (target.protocol !== 'https:' || target.host !== 's3.filebase.io' || target.username || target.password)
     throw new Error('Unexpected PDF location');
   return {url,name};
 }
