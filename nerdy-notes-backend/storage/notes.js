@@ -16,7 +16,7 @@ function storage(env=process.env,send=fetch) {
   function gateway() {
     const url = new URL(env.PDF_GATEWAY);
     if (url.protocol!=='https:' || url.origin!==env.PDF_GATEWAY ||
-        !env.PDF_SIGNING_KEY || env.PDF_SIGNING_KEY.length<48 || env.PDF_SIGNING_KEY===env.JWT_SECRET)
+        !env.PDF_SIGNING_KEY || env.PDF_SIGNING_KEY.length<32 || env.PDF_SIGNING_KEY===env.JWT_SECRET)
       throw Error('Invalid PDF gateway configuration');
     return url;
   }
@@ -40,9 +40,9 @@ function storage(env=process.env,send=fetch) {
         report.objects.some(o=>o.destination.keys.some((key,i)=>key!==o.localPath+'/'+i)) ||
         mapping.size!==18) throw Error('Incomplete note mapping');
   }
-  function ticket(method,path,size,download=false,index) {
+  function ticket(method,path,size,download=false,index,lifetime=120000) {
     const {host,origin}=gateway();
-    const payload=Buffer.from(JSON.stringify({host,method,path,size,download,index,exp:Date.now()+120000})).toString('base64url');
+    const payload=Buffer.from(JSON.stringify({host,method,path,size,download,index,exp:Date.now()+lifetime})).toString('base64url');
     const sig=createHmac('sha256',env.PDF_SIGNING_KEY).update(payload).digest('hex');
     return origin+'/pdf?ticket='+payload+'&sig='+sig;
   }
@@ -59,6 +59,27 @@ function storage(env=process.env,send=fetch) {
         !url.pathname.startsWith('/storage/v1/object/public/notes/')) throw Error('Unknown source');
     return url.href;
   }
+  async function usage(){
+    if(mode!=='kv')return null;
+    const res=await send(ticket('POST','uploads/status.pdf',1),{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000)});
+    if(!res.ok)throw Error('Cannot read storage usage');
+    const stats=await res.json();
+    const data=JSON.parse(readFileSync(env.PDF_MANIFEST,'utf8'));
+    const wanted=new Set(data.objects.flatMap(o=>o.destination.keys));
+    if(!stats.complete||stats.unknown||stats.originalKeys.length!==wanted.size||stats.originalKeys.some(k=>!wanted.has(k)))
+      throw Error('Storage reconciliation required');
+    return {bytes:data.objects.reduce((sum,o)=>sum+o.metadata.size,0)+stats.uploaded,originalParts:wanted.size,
+      uploadParts:stats.parts,capacity:1000000000};
+  }
+  async function discard(fileUrl){
+    const match=/^kv:\/\/(uploads\/[0-9a-f-]{36}\.pdf)#(\d+)$/.exec(fileUrl);
+    if(!match)return;
+    const size=Number(match[2]);
+    for(let i=0;i<Math.ceil(size/chunk);i++){
+      const res=await send(ticket('DELETE',match[1],size,false,i),{method:'DELETE',redirect:'error',signal:AbortSignal.timeout(10000)});
+      if(!res.ok)throw Error('Upload cleanup pending');
+    }
+  }
   async function upload(file) {
     const b=file.buffer;
     validatePdf(b);
@@ -70,6 +91,8 @@ function storage(env=process.env,send=fetch) {
       return bucket.getPublicUrl(key).data.publicUrl;
     }
     const path='uploads/'+randomUUID()+'.pdf';
+    const ref='kv://'+path+'#'+b.length;
+    try {
     const opts=()=>({redirect:'error',signal:AbortSignal.timeout(120000)});
     for(let start=0;start<b.length;start+=chunk) {
       const response=await send(ticket('PUT',path,b.length,false,start/chunk),
@@ -85,7 +108,14 @@ function storage(env=process.env,send=fetch) {
       return 'kv://'+path+'#'+b.length;
     }
     throw Error('Read-back pending');
+    } catch(error){
+      await new Promise(resolve=>setTimeout(resolve,1100));
+      await discard(ref).catch(()=>console.warn('Incomplete upload requires reconciliation',path));
+      throw error;
+    }
   }
-  return {locate,upload};
+  return {locate,upload,usage,discard,...(env.NN_ENV==='isolated'?{
+    auditLink:(o,expired=false)=>ticket('GET',o.localPath,o.metadata.size,false,undefined,expired?-10000:120000)
+  }:{})};
 }
 module.exports=Object.assign(storage,{validatePdf,maxBytes});

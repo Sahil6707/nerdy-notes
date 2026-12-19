@@ -10,6 +10,7 @@ async function pdfLink(id, download = false) {
     headers:token ? {Authorization:'Bearer ' + token} : {}, cache:'no-store'
   });
   if (!response.ok) {
+    if ([429,503,507].includes(response.status)) throw new Error('Storage is busy or at its limit. Please retry later.');
     if (response.status === 401) throw new Error('Please log in to open this note.');
     if (response.status === 403) throw new Error('This note requires Premium access.');
     throw new Error('The PDF is unavailable. Please try again later.');

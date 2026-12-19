@@ -64,6 +64,7 @@ form.addEventListener("submit", async function (e) {
     alert("Notes uploaded successfully");
 
     form.reset();
+    await Promise.all([loadNotes(),showStorageUsage()]);
     uploadBtn.disabled = false;
 uploadBtn.innerText = "Upload Note";
 
@@ -185,3 +186,13 @@ window.previewNote = function (noteId) {
 
   window.open(`/preview.html?id=${noteId}`, "_blank");
 };
+async function showStorageUsage() {
+  const label = document.getElementById('storageUsage');
+  try {
+    const response = await fetch(notesApi+'/notes/storage-usage',{headers:{Authorization:'Bearer '+localStorage.getItem('token')},cache:'no-store'});
+    if (!response.ok) throw Error();
+    const usage = await response.json();
+    if (usage) label.textContent = 'PDF storage · '+(usage.bytes/1e6).toFixed(1)+' MB of '+(usage.capacity/1e6)+' MB · shared account limit';
+  } catch { label.textContent = 'Storage usage temporarily unavailable'; }
+}
+showStorageUsage();

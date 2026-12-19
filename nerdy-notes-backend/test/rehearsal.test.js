@@ -27,7 +27,7 @@ test('isolated Express API to gateway rehearsal with original PDF bytes',
     o.destination.keys.forEach((k,i)=>parts.set(k,bytes.subarray(i*16777216,(i+1)*16777216)));
   }
   const env={PDF_SIGNING_KEY:process.env.PDF_SIGNING_KEY,PDF_ORIGINS:'https://app.example.test',
-    PDFS:{get:async k=>parts.has(k)?new Response(parts.get(k)).body:null,
+    PDFS:{list:async()=>({list_complete:true,keys:[...parts.keys()].map(name=>({name}))}),get:async k=>parts.has(k)?new Response(parts.get(k)).body:null,
       put:async (k,v)=>parts.set(k,Buffer.from(await new Response(v).arrayBuffer()))}};
   const http=global.fetch;
   t.mock.method(global,'fetch',async (url,opts)=>{

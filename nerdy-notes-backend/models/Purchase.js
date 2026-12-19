@@ -16,6 +16,8 @@ const purchaseSchema = new mongoose.Schema({
     type: Number
   },
 
+  paymentVerified: {type:Boolean,default:false},
+  providerPaymentId: String,
   purchasedAt: {
     type: Date,
     default: Date.now

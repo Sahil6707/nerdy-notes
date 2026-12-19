@@ -19,7 +19,7 @@ test('student login, free and premium PDFs, purchase checks, admin upload and re
   User.prototype.save=async function(){registered=this};
   const notes = new Map();
   let purchased = false;
-  Purchase.exists = async filter => purchased && filter.user === String(student._id) && filter.note === 'paid';
+  Purchase.exists = async filter => purchased && filter.paymentVerified===true && filter.providerPaymentId.$type==='string' && filter.user === String(student._id) && filter.note === 'paid';
   Note.findById = async id => notes.get(id);
   Note.findByIdAndDelete = async id => notes.delete(id);
   Note.prototype.save = async function () { notes.set(String(this._id),this.toObject()); };
