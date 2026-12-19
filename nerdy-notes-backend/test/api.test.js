@@ -26,10 +26,12 @@ test('student login, free and premium PDFs, purchase checks, admin upload and re
   Note.find = filter => ({select:()=>({sort:()=>[...notes.values()].filter(n=>n.subject===filter.subject)
     .map(({fileUrl,...n})=>n)})});
   const storagePath = require.resolve('../storage/notes');
+  const {maxBytes,validatePdf}=require(storagePath);
   require.cache[storagePath] = {loaded:true,exports:()=>({
     locate:async ()=>'https://gateway.example.test/pdf',
     upload:async ()=>'kv://uploads/fixture'
   })};
+  Object.assign(require.cache[storagePath].exports,{maxBytes,validatePdf});
   const app = express();
   app.use(express.json());
   app.use('/auth',require('../routes/authRoutes'));
