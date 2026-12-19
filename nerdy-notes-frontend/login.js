@@ -61,7 +61,7 @@ loginBtn.innerText = "Logging in...";
 
 try{
 
-const response = await fetch("https://nerdy-notes-backend.onrender.com/api/auth/login",{
+const response = await fetch(notesApi + "/auth/login",{
 method:"POST",
 headers:{
 "Content-Type":"application/json"
@@ -105,10 +105,8 @@ localStorage.setItem("user",JSON.stringify(data.user));
 const pending = localStorage.getItem("pendingDownload");
 // Consume the pending download once, even when it came from the popup.
 if (pending) {
-  window.open(
-    `https://nerdy-notes-backend.onrender.com/api/notes/download/${pending}`,
-    "_blank"
-  );
+  try { await saveNote(pending); }
+  catch (error) { showToast(error.message, 'error'); }
   localStorage.removeItem("pendingDownload");
   localStorage.removeItem("fromDownloadPopup");
 }
