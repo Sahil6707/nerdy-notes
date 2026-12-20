@@ -72,7 +72,11 @@ function storage(env=process.env,send=fetch) {
     if(env.NN_VERIFY_RELEASE==='1') console.log('KV counts',Boolean(stats.complete),Number(stats.unknown),stats.originalKeys.length,stats.originalKeys.filter(k=>wanted.has(k)).length,stats.parts);
     if(!stats.complete||stats.unknown||stats.originalKeys.length!==wanted.size||stats.originalKeys.some(k=>!wanted.has(k)))
       throw Error('Storage reconciliation required');
-    return {bytes:data.objects.reduce((sum,o)=>sum+o.metadata.size,0)+stats.uploaded,originalParts:wanted.size,
+    const originalBytes=data.objects.reduce((sum,o)=>sum+o.metadata.size,0);
+    // Reserve both complete copies even when a regional list omits some parts.
+    const reserved=env.PDF_INVENTORY?originalBytes*2:originalBytes;
+    return {bytes:reserved+stats.uploaded,originalParts:wanted.size,
+      primaryParts:stats.primaryParts,replicaParts:stats.replicaParts,
       uploadParts:stats.parts,capacity:1000000000};
   }
   async function discard(fileUrl){

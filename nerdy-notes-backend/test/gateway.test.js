@@ -63,7 +63,7 @@ test('local original files through signed gateway', {skip:!process.env.LOCAL_REC
   for(const o of report.objects){
     const bytes=fs.readFileSync(path.join(root,o.localPath));
     const parts=new Map(o.destination.keys.map((k,i)=>[k,bytes.subarray(i*16777216,(i+1)*16777216)]));
-    env.PDFS={get:async k=>new Response(parts.get(k)).body};
+    env.PDFS={get:async k=>k.startsWith('replica/')?new Response(parts.get(k.slice(8))).body:null};
     assert.equal(createHash('sha256').update(bytes).digest('hex'),o.sha256);
     if (!o.note) continue;
     for(const download of [false,true]){

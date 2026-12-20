@@ -46,10 +46,12 @@ export default {
       if(method==='POST'&&path==='uploads/status.pdf'){
         const result=await env.PDFS.list({limit:1000});
         const originals=result.keys.filter(k=>k.name.startsWith('notes/'));
+        const replicas=result.keys.filter(k=>k.name.startsWith('replica/notes/')&&k.metadata?.bytes);
+        const keys=new Set([...originals.map(k=>k.name),...replicas.map(k=>k.name.slice(8))]);
         const extra=result.keys.filter(k=>k.name.startsWith('uploads/'));
-        return Response.json({originalKeys:originals.map(k=>k.name),complete:result.list_complete,
+        return Response.json({originalKeys:[...keys],primaryParts:originals.length,replicaParts:replicas.length,complete:result.list_complete,
           uploaded:extra.reduce((s,k)=>s+(k.metadata?.bytes||0),0),parts:extra.length,
-          unknown:result.keys.length-originals.length-extra.filter(k=>k.metadata?.bytes).length},{headers:base});
+          unknown:result.keys.length-originals.length-replicas.length-extra.filter(k=>k.metadata?.bytes).length},{headers:base});
       }
       if(method==='PUT'||method==='DELETE'){
         if(!/^uploads\/[0-9a-f-]{36}\.pdf$/.test(path)||!Number.isInteger(index)||index<0||index>=parts)return fail(403);
@@ -87,7 +89,12 @@ export default {
       const response={status:raw?206:200,headers};
       if(request.method==='HEAD')return new Response(null,response);
       const start=Math.floor(first/chunk),end=Math.floor(last/chunk);
-      const streams=await Promise.all(Array.from({length:end-start+1},(_,i)=>env.PDFS.get(path+'/'+(start+i),'stream')));
+      const streams=await Promise.all(Array.from({length:end-start+1},async(_,i)=>{
+        const key=path+'/'+(start+i);
+        const main=await env.PDFS.get(key,'stream').catch(()=>null);
+        if(main||!key.startsWith('notes/'))return main;
+        return env.PDFS.get('replica/'+key,'stream');
+      }));
       if(streams.some(s=>!s)){
         await Promise.allSettled(streams.map(s=>s?.cancel()));
         return fail(503,{'Retry-After':'60'});
