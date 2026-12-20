@@ -30,7 +30,7 @@ async function verify(){
   await Promise.all(Array.from({length:3},async()=>{
     while(queue.length){
       const o=queue.shift();
-      const doc=notes.find(n=>String(n._id)===o.note._id);
+      const doc=notes.find(n=>String(n._id)===o.note?._id);
       for(const download of (o.note?[false,true]:[false])){
         const res=await fetch(o.note?store.locate(doc,download):store.auditLink(o),{redirect:'error',signal:AbortSignal.timeout(90000)});
         const disposition=res.headers.get('content-disposition')||'';
