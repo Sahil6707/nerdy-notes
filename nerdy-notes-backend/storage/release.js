@@ -20,10 +20,11 @@ function inventory(env){
 async function verify(){
   const store=require('./notes')();
   const report=inventory(process.env);
-  const notes=await require('../models/Note').find({}).select('fileUrl subject isPremium').lean();
+  const notes=await require('../models/Note').find({}).select('fileUrl subject isPremium');
   const receipts=await require('../models/Purchase').countDocuments({});
   console.log('Release inventory',notes.length,'notes',receipts,'purchase records');
   require('./references').plan(report,notes);
+  console.log('Release source mapping verified');
   const usage=await store.usage();
   if(usage.originalParts!==29||usage.uploadParts!==0) throw Error('Inventory drift');
   console.log('Release mapping and signed storage access verified');
@@ -36,6 +37,7 @@ async function verify(){
       for(const download of [false,true]){
         const res=await fetch(store.locate(doc,download),{redirect:'error',signal:AbortSignal.timeout(90000)});
         const disposition=res.headers.get('content-disposition')||'';
+        if(res.status!==200)console.error('Release delivery status',res.status);
         if(res.status!==200||!disposition.startsWith(download?'attachment':'inline')||
            res.headers.get('content-type')!=='application/pdf')throw Error('Delivery failed');
         const hash=createHash('sha256');

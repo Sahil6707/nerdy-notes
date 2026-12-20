@@ -65,7 +65,7 @@ function storage(env=process.env,send=fetch) {
   async function usage(){
     if(mode!=='kv')return null;
     const res=await send(ticket('POST','uploads/status.pdf',1),{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000)});
-    if(!res.ok)throw Error('Cannot read storage usage');
+    if(!res.ok){console.error('Inventory response status',res.status);throw Error('Cannot read storage usage')}
     const stats=await res.json();
     const data=inventory();
     const wanted=new Set(data.objects.flatMap(o=>o.destination.keys));

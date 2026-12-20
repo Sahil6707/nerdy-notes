@@ -64,4 +64,4 @@ app.listen(PORT, process.env.LOCAL_NOTES_UI === '1' ? '127.0.0.1' : undefined, (
   console.log(`Server running on port ${PORT}`);
 });
 }
-start().catch(()=>{console.error('Release preflight failed. Check inventory and gateway.');process.exit(1)});
+start().catch(e=>{const known=['Source mapping drift','Storage reconciliation required','Cannot read storage usage','Inventory drift','Integrity failed','Delivery failed','fetch failed','Unverified note'];console.error('Release preflight failed',known.includes(e.message)?e.message:'Check inventory and gateway');process.exit(1)});
