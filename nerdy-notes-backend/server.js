@@ -18,7 +18,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Err
 const app = express();
 
 // Connect database
-connectDB();
+const connected=connectDB();
 
 // Middleware
 const origins = (process.env.FRONTEND_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -57,6 +57,11 @@ app.get("/test", (req, res) => {
 // Port
 const PORT = process.env.PORT || 5000;
 
+async function start(){
+await connected;
+if(process.env.NN_VERIFY_RELEASE==='1')await require('./storage/release').verify();
 app.listen(PORT, process.env.LOCAL_NOTES_UI === '1' ? '127.0.0.1' : undefined, () => {
   console.log(`Server running on port ${PORT}`);
 });
+}
+start().catch(()=>{console.error('Release preflight failed. Check inventory and gateway.');process.exit(1)});

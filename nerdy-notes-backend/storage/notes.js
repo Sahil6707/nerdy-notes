@@ -13,6 +13,9 @@ function storage(env=process.env,send=fetch) {
   const mode = env.NOTE_STORAGE || 'supabase';
   if (!['kv','supabase'].includes(mode)) throw Error('Unsupported storage');
   const mapping = new Map();
+  const inventory = () => env.PDF_INVENTORY
+    ? require('./release').inventory(env)
+    : JSON.parse(readFileSync(env.PDF_MANIFEST,'utf8'));
   function gateway() {
     const url = new URL(env.PDF_GATEWAY);
     if (url.protocol!=='https:' || url.origin!==env.PDF_GATEWAY ||
@@ -22,7 +25,7 @@ function storage(env=process.env,send=fetch) {
   }
   if (mode==='kv') {
     const root = gateway();
-    const report = JSON.parse(readFileSync(env.PDF_MANIFEST,'utf8'));
+    const report = inventory();
     if (report.destination?.origin!==root.origin || report.destination?.verified!==true ||
         report.objects.length!==21 || report.destination.keys!==29) throw Error('Missing import verification');
     const paths = new Set();
@@ -64,7 +67,7 @@ function storage(env=process.env,send=fetch) {
     const res=await send(ticket('POST','uploads/status.pdf',1),{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000)});
     if(!res.ok)throw Error('Cannot read storage usage');
     const stats=await res.json();
-    const data=JSON.parse(readFileSync(env.PDF_MANIFEST,'utf8'));
+    const data=inventory();
     const wanted=new Set(data.objects.flatMap(o=>o.destination.keys));
     if(!stats.complete||stats.unknown||stats.originalKeys.length!==wanted.size||stats.originalKeys.some(k=>!wanted.has(k)))
       throw Error('Storage reconciliation required');
