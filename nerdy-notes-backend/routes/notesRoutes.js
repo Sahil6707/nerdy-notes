@@ -25,6 +25,8 @@ router.post('/upload', auth, admin, reserve, upload.single('pdf'), async (req,re
   try { validatePdf(req.file.buffer); }
   catch { return res.status(400).json({message:'A valid PDF is required'}); }
   const {title, subject, year, module, type} = req.body;
+  if(type==='premium' && process.env.NOTE_STORAGE==='supabase')
+    return res.status(503).json({message:'Premium uploads require private storage'});
   const note = new Note({ title, subject, year, module, isPremium:type === 'premium',
     uploadedBy:req.user.id });
   try {
@@ -47,6 +49,7 @@ router.post('/upload', auth, admin, reserve, upload.single('pdf'), async (req,re
 router.get('/', async (req,res) => {
   const subject = req.query.subject;
   if (subject && typeof subject !== 'string') return res.sendStatus(400);
+  res.set('Cache-Control',subject?'private, max-age=30':'no-store');
   res.json(await Note.find(subject ? {subject} : {}).select(fields).sort({module:1}));
 });
 router.get('/hello', (req,res) => res.send('Notes route working'));
@@ -101,7 +104,7 @@ async function serve(req,res,download) {
     res.setHeader('Content-Disposition',(download?'attachment':'inline') + '; filename="' + name + '"');
     await pipeline(upstream.body,res);
   } catch {
-    if (!res.headersSent) res.sendStatus(502);
+    if (!res.headersSent) res.set('Retry-After','30').sendStatus(503);
     else res.destroy();
   }
 }

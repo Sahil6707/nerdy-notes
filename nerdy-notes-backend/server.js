@@ -5,6 +5,9 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 
+if (process.env.NN_ENV==='isolated' || /-staging\./.test(process.env.PDF_GATEWAY||'')) {
+  throw Error('Use the isolated staging entry point for temporary storage');
+}
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const notesRoutes = require("./routes/notesRoutes");
@@ -22,6 +25,11 @@ const origins = (process.env.FRONTEND_ORIGINS || '').split(',').map(s => s.trim(
 if (!origins.length) throw new Error('Set FRONTEND_ORIGINS');
 app.use(cors({ origin:origins, allowedHeaders:['Authorization','Content-Type'] }));
 app.use(express.json());
+app.use((req,res,next)=>{
+  if(process.env.NN_READ_ONLY==='1' && !['GET','HEAD','OPTIONS'].includes(req.method) && req.path!=='/api/auth/login')
+    return res.status(503).set('Retry-After','120').json({message:'Maintenance in progress'});
+  next();
+});
 
 // Static folder
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));

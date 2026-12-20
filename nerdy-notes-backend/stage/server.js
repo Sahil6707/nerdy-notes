@@ -11,6 +11,7 @@ app.use((req,res,next)=>{
     'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store','X-Frame-Options':'SAMEORIGIN'});
   next();
 });
+app.get('/robots.txt',(req,res)=>res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
 app.get('/healthz',(req,res)=>res.send('ok'));
 const sessions=new Map();
 const digest=x=>crypto.createHash('sha256').update(x).digest();

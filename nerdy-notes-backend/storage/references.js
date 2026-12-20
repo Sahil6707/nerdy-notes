@@ -37,11 +37,11 @@ if(require.main===module){
   const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
   const docs=read(exportPath);
   const rows=plan(read(manifest),docs.map(x=>({...x,_id:x._id?.$oid||x._id})));
-  if(!['--dry-run','--apply','--rollback'].includes(mode))throw Error('Invalid mode');
+  if(!['--dry-run','--apply','--rollback','--rollback-dry-run'].includes(mode))throw Error('Invalid mode');
   if(mode!=='--dry-run'&&(!path||!path.endsWith('.sqlite')))throw Error('Specify a private SQLite sidecar file');
   const db=new (require('node:sqlite').DatabaseSync)(path||':memory:');
   db.exec('CREATE TABLE IF NOT EXISTS pdf_map(id TEXT PRIMARY KEY,body TEXT NOT NULL)');
-  console.log({mode,changes:apply(db,rows,mode==='--rollback',mode==='--dry-run'),mongoWrites:0});
+  console.log({mode,changes:apply(db,rows,mode.startsWith('--rollback'),mode.endsWith('dry-run')),mongoWrites:0});
   db.close();
 }
 module.exports={plan,apply};

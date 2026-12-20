@@ -89,10 +89,6 @@ function revealOnScroll() {
 window.addEventListener("scroll", revealOnScroll);
 window.addEventListener("load", revealOnScroll);
 
-// 🔥 Wake up backend (Render cold start fix)
-fetch(notesApi + "/notes/hello")
-  .catch(() => {}); // ignore errors
-
 async function loadNotes() {
   const container = document.getElementById("notes-container");
   const loader = document.getElementById("loader");
@@ -106,9 +102,9 @@ async function loadNotes() {
   try {
     const subject = document.body.dataset.subject;
 
-    const res = await fetch(
-      `${notesApi}/notes?subject=${subject}`
-    );
+    const res = await (directorySubject === subject && directoryResponse
+      ? directoryResponse : fetch(notesApi+'/notes?subject='+encodeURIComponent(subject)));
+    if (!res?.ok) throw Error('Directory unavailable');
 
     const notes = await res.json();
 
@@ -125,9 +121,7 @@ async function loadNotes() {
 `;
 container.style.display = "block";
 
-setTimeout(() => {
-  loader.style.display = "none";
-}, 200);
+    loader.style.display = "none";
   return;
 }
 
@@ -165,9 +159,7 @@ setTimeout(() => {
     // ✅ STEP 2: HIDE LOADER + SHOW NOTES
     container.style.display = "block";
 
-setTimeout(() => {
-  loader.style.display = "none";
-}, 200);
+    loader.style.display = "none";
 
   } catch (error) {
     console.error("Failed to load notes", error);

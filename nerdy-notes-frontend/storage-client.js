@@ -3,6 +3,22 @@
 const notesApi = ['nerdynotes.in','www.nerdynotes.in'].includes(location.hostname)
   ? 'https://nerdy-notes-backend.onrender.com/api' : location.origin + '/api';
 
+const directorySubject = document.currentScript?.dataset.directory;
+const directoryResponse = directorySubject
+  ? fetch(notesApi+'/notes?subject='+encodeURIComponent(directorySubject)).catch(()=>null)
+  : null;
+
+const trustedPDFHost = ['nerdynotes.in','www.nerdynotes.in'].includes(location.hostname)
+  ? 'nerdynotes-storage.sahilkoslia2220.workers.dev'
+  : 'nerdynotes-storage-staging.sahilkoslia2220.workers.dev';
+
+if (directorySubject || location.pathname.endsWith('/preview.html')) {
+  const warm = document.createElement('link');
+  warm.rel = 'preconnect';
+  warm.href = 'https://' + trustedPDFHost;
+  document.head.append(warm);
+}
+
 async function pdfLink(id, download = false) {
   const token = localStorage.getItem('token');
   const endpoint = download ? 'download' : 'preview';
@@ -21,25 +37,22 @@ async function pdfLink(id, download = false) {
   }
   const {url,name} = await response.json();
   const target = new URL(url);
-  if (target.protocol !== 'https:' || target.host !== 'nerdynotes-storage-staging.sahilkoslia2220.workers.dev' || target.username || target.password)
+  if (target.protocol !== 'https:' || target.host !== trustedPDFHost || target.pathname !== '/pdf' || target.username || target.password)
     throw new Error('Unexpected PDF location');
   return {url,name};
 }
 
 async function saveNote(id) {
   const file = await pdfLink(id, true);
-  let url = file.url;
-  if (!url.startsWith('blob:')) {
-    const result = await fetch(url, {credentials:'omit',referrerPolicy:'no-referrer'});
-    if (!result.ok || !result.headers.get('content-type')?.includes('application/pdf'))
-      throw new Error('The download failed. Please try again.');
-    url = URL.createObjectURL(await result.blob());
-  }
+  // The gateway sends Content-Disposition: attachment. Let the browser stream to disk.
+  const url = file.url;
   const link = document.createElement('a');
   link.href = url;
   link.download = file.name;
+  link.rel = 'noreferrer noopener';
+  link.referrerPolicy = 'no-referrer';
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

@@ -50,12 +50,12 @@ module.exports=async({api,objects,progress:p,adminPassword,set,get,remove})=>{
         await request('notes/download/'+id+'?link=1',401);
         const link=(await (await request('notes/download/'+id+'?link=1',200,learner)).json()).url;
         const dl=await request(link);
-        assert.equal(dl.headers.get('content-disposition'),'attachment');
+        assert.match(dl.headers.get('content-disposition'),/^attachment; filename="[^"]+\.pdf"$/i);
         assert.equal(hash(Buffer.from(await dl.arrayBuffer())),o.sha256);
         p.linked++;
       }else{url=store.auditLink(o);p.unlinked++}
       const r=await request(url);
-      assert.equal(r.headers.get('content-disposition'),'inline');
+      assert.equal(r.headers.get('content-disposition').split(';')[0],'inline');
       assert.match(r.headers.get('cache-control'),/no-store/);
       const buf=Buffer.from(await r.arrayBuffer());
       assert.equal(buf.length,o.metadata.size);assert.equal(hash(buf),o.sha256);
@@ -70,6 +70,8 @@ module.exports=async({api,objects,progress:p,adminPassword,set,get,remove})=>{
         await request(url,416,{headers:{Range:'bytes='+buf.length+'-'}});
       }
     }
+    p.step='failure handling';
+    p.faults=await require('./faults')(large);
     p.step='upload';
     const data=new FormData();
     for(const [k,v] of Object.entries({subject:'math',year:'1',module:'3',type:'premium',title:'Isolated test'}))data.set(k,v);

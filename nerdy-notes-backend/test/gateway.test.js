@@ -8,7 +8,7 @@ const storage=require('../storage/notes');
 test('private gateway, multipart upload, read-back, expiry, tampering, missing part, rollback',async t=>{
   const worker=(await import('../storage/gateway.mjs')).default;
   const values=new Map();
-  const env={PDF_GATEWAY:'https://gateway.example.test',PDF_SIGNING_KEY:randomBytes(48).toString('hex'),
+  const env={PDF_UPLOAD_MODE:'durable',PDF_GATEWAY:'https://gateway.example.test',PDF_SIGNING_KEY:randomBytes(48).toString('hex'),
     PDFS:{get:async k=>values.has(k)?new Response(values.get(k)).body:null,
           put:async(k,v)=>values.set(k,Buffer.from(await new Response(v).arrayBuffer()))}};
   const send=(url,opts={})=>worker.fetch(new Request(url,opts),env);
@@ -32,8 +32,19 @@ test('private gateway, multipart upload, read-back, expiry, tampering, missing p
   assert.equal((await send(url+'a')).status,403);
   assert.equal((await send(url,{method:'PUT'})).status,403);
   const res=await send(url);
-  assert.equal(res.headers.get('Content-Disposition'),'attachment');
+  assert.equal(res.headers.get('Content-Disposition').split(';')[0],'attachment');
   assert.deepEqual(Buffer.from(await res.arrayBuffer()),bytes);
+  assert.match(res.headers.get('Content-Disposition'),/filename=/);
+  const range=await send(url,{headers:{Range:'bytes=-5'}});
+  assert.equal(range.status,206);
+  assert.equal(await range.text(),'%%EOF');
+  for(const invalid of ['bytes=-0','bytes=2-1','bytes=9999999999-','bytes=0-1,3-4']){
+    assert.equal((await send(url,{headers:{Range:invalid}})).status,416);
+  }
+  const head=await send(url,{method:'HEAD'});
+  assert.equal(head.headers.get('accept-ranges'),'bytes');
+  assert.equal(head.headers.get('content-length'),String(bytes.length));
+  assert.equal(head.body,null);
   values.clear();
   assert.equal((await send(url)).status,503);
   const now=Date.now();
@@ -58,7 +69,7 @@ test('local original files through signed gateway', {skip:!process.env.LOCAL_REC
     for(const download of [false,true]){
       const response=await worker.fetch(new Request(client.locate(o.note,download)),env);
       assert.equal(response.status,200);
-      assert.equal(response.headers.get('content-disposition'),download?'attachment':'inline');
+      assert.equal(response.headers.get('content-disposition').split(';')[0],download?'attachment':'inline');
       assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),o.sha256);
     }
   }

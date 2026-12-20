@@ -249,7 +249,27 @@ reduced.addEventListener?.('change', () => {
   }
   counters.clear();
 });
-// Keep the original Render warm-up independent of directory availability.
+// Fetch public metadata on intent only. Never prefetch a PDF or its access ticket.
+const directoryOrigin = ['nerdynotes.in','www.nerdynotes.in'].includes(location.hostname)
+  ? 'https://nerdy-notes-backend.onrender.com' : location.origin;
+if (!navigator.connection?.saveData) {
+  for (const card of cards) {
+    let timer;
+    const prepare = () => {
+      clearTimeout(timer);
+      if (!card.dataset.directory) return;
+      timer = setTimeout(() => {
+        fetch(directoryOrigin+'/api/notes?subject='+encodeURIComponent(card.dataset.directory),
+          {priority:'low'}).catch(()=>{});
+      },120);
+    };
+    card.addEventListener('pointerenter',prepare);
+    card.addEventListener('pointerleave',()=>clearTimeout(timer));
+    card.addEventListener('focus',prepare);
+    card.addEventListener('blur',()=>clearTimeout(timer));
+  }
+}
+// Start the existing Render wake-up only on production.
 if (['nerdynotes.in','www.nerdynotes.in'].includes(location.hostname)) fetch('https://nerdy-notes-backend.onrender.com/api/notes/hello').catch(() => {});
 
 // Show progress only for slow navigation, never hold up the link.

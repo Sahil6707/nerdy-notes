@@ -57,7 +57,9 @@ module.exports=app=>{
   api.use('/api/admin',require('../routes/adminRoutes'));
   api.use((err,req,res,next)=>res.headersSent?res.destroy():res.sendStatus(500));
   app.use(api);
-  app.use(express.static(path.join(__dirname,'../../nerdy-notes-frontend'),{cacheControl:false,dotfiles:'deny'}));
+  app.use(express.static(path.join(__dirname,'../../nerdy-notes-frontend'),{cacheControl:false,dotfiles:'deny',
+    setHeaders(res,file){if(/\.(css|js|ico)$/.test(file))res.setHeader('Cache-Control','private, max-age=300, must-revalidate')}
+  }));
   let progress={state:'ready'};
   app.get('/_checks',(req,res)=>res.type('html').send('<!doctype html><title>Private checks</title><pre>'+JSON.stringify(progress,null,2)+'</pre><form method=post><button>Run hosted checks</button></form>'));
   app.post('/_checks',(req,res)=>{

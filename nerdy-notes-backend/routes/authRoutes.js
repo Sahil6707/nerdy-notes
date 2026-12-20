@@ -11,7 +11,7 @@ router.post("/register", async (req, res) => {
     const { name, email, password } = req.body;
 
     // check if fields empty
-    if (!name || !email || !password) {
+    if (![name,email,password].every(v=>typeof v==='string'&&v.trim())) {
       return res.status(400).json({
         message: "All fields are required"
       });
@@ -45,7 +45,7 @@ router.post("/register", async (req, res) => {
 
   } catch (error) {
 
-  console.error(error);
+  // Never log credentials or database error payloads.
 
   // Duplicate email error
   if (error.code === 11000) {
@@ -67,6 +67,8 @@ router.post("/login", async (req, res) => {
 try {
 
 const { email, password } = req.body;
+
+if(typeof email!=='string'||typeof password!=='string') return res.sendStatus(400);
 
 /* FIND USER */
 

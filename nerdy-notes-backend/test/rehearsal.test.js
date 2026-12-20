@@ -26,7 +26,7 @@ test('isolated Express API to gateway rehearsal with original PDF bytes',
     const bytes=fs.readFileSync(path.join(root,o.localPath));
     o.destination.keys.forEach((k,i)=>parts.set(k,bytes.subarray(i*16777216,(i+1)*16777216)));
   }
-  const env={PDF_SIGNING_KEY:process.env.PDF_SIGNING_KEY,PDF_ORIGINS:'https://app.example.test',
+  const env={PDF_UPLOAD_MODE:'durable',PDF_SIGNING_KEY:process.env.PDF_SIGNING_KEY,PDF_ORIGINS:'https://app.example.test',
     PDFS:{list:async()=>({list_complete:true,keys:[...parts.keys()].map(name=>({name}))}),get:async k=>parts.has(k)?new Response(parts.get(k)).body:null,
       put:async (k,v)=>parts.set(k,Buffer.from(await new Response(v).arrayBuffer()))}};
   const http=global.fetch;
@@ -54,7 +54,7 @@ test('isolated Express API to gateway rehearsal with original PDF bytes',
     const {url}=await link.json();
     const result=await fetch(url,{headers:{Origin:env.PDF_ORIGINS}});
     assert.equal(result.headers.get('Access-Control-Allow-Origin'),env.PDF_ORIGINS);
-    assert.equal(result.headers.get('content-disposition'),'attachment');
+    assert.equal(result.headers.get('content-disposition').split(';')[0],'attachment');
     assert.equal(await hash(result),o.sha256);
   }
   const sample=report.objects.find(x=>x.metadata.size>16777216);

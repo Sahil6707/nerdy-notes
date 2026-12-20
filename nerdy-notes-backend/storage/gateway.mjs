@@ -63,6 +63,7 @@ export default {
         // Random server-only upload IDs are unique. Avoid negatively caching a new key before writing.
         const opts={metadata:{bytes}};
         if(host==='nerdynotes-storage-staging.sahilkoslia2220.workers.dev')opts.expirationTtl=3600;
+        else if(env.PDF_UPLOAD_MODE!=='durable')return fail(503);
         await env.PDFS.put(name,request.body,opts);
         return fail(201);
       }
@@ -73,7 +74,9 @@ export default {
       const [first,last]=selected;
       const length=last-first+1;
       const headers=new Headers({...base,'Content-Type':'application/pdf','Accept-Ranges':'bytes',
-        'Content-Length':String(length),'Content-Disposition':download?'attachment':'inline'});
+        'Content-Length':String(length),'Content-Disposition':download
+          ? 'attachment; filename="'+path.split('/').pop().replace(/^\d+-/,'').replace(/[^a-zA-Z0-9 ._()-]/g,'_')+'"'
+          : 'inline'});
       if(raw)headers.set('Content-Range','bytes '+first+'-'+last+'/'+size);
       const origin=request.headers.get('Origin');
       if(origin&&(env.PDF_ORIGINS||'').split(',').includes(origin)){
