@@ -25,7 +25,13 @@ async function verify(){
   console.log('Release inventory',notes.length,'notes',receipts,'purchase records');
   require('./references').plan(report,notes);
   console.log('Release source mapping verified');
-  const usage=await store.usage();
+  // Retry only transient read failures. Never accept mismatched inventories or hashes.
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let usage;
+  for(let i=0;i<3;i++){
+    try{usage=await store.usage();break}
+    catch(error){if(i===2)throw error;await wait(1500*(i+1))}
+  }
   if(usage.originalParts!==29||usage.uploadParts!==0) throw Error('Inventory drift');
   const queue=report.objects.slice();
   let checked=0;
@@ -34,7 +40,13 @@ async function verify(){
       const o=queue.shift();
       const doc=notes.find(n=>String(n._id)===o.note?._id);
       for(const download of (o.note?[false,true]:[false])){
-        const res=await fetch(o.note?store.locate(doc,download):store.auditLink(o),{redirect:'error',signal:AbortSignal.timeout(90000)});
+        let res;
+        for(let attempt=0;attempt<3;attempt++){
+          res=await fetch(o.note?store.locate(doc,download):store.auditLink(o),{redirect:'error',signal:AbortSignal.timeout(90000)});
+          if(res.status!==503||attempt===2)break;
+          await res.body?.cancel();
+          await wait(2500*(attempt+1));
+        }
         const disposition=res.headers.get('content-disposition')||'';
         if(res.status!==200)console.error('Release delivery status',res.status,report.objects.indexOf(o),download,res.headers.get('retry-after'));
         if(res.status!==200||!disposition.startsWith(download?'attachment':'inline')||
