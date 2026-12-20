@@ -60,6 +60,7 @@ module.exports=app=>{
   app.use(express.static(path.join(__dirname,'../../nerdy-notes-frontend'),{cacheControl:false,dotfiles:'deny',
     setHeaders(res,file){if(/\.(css|js|ico)$/.test(file))res.setHeader('Cache-Control','private, max-age=300, must-revalidate')}
   }));
+  require('./delivery')(app,objects);
   let progress={state:'ready'};
   app.get('/_checks',(req,res)=>res.type('html').send('<!doctype html><title>Private checks</title><pre>'+JSON.stringify(progress,null,2)+'</pre><form method=post><button>Run hosted checks</button></form>'));
   app.post('/_checks',(req,res)=>{
