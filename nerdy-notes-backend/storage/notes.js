@@ -69,6 +69,7 @@ function storage(env=process.env,send=fetch) {
     const stats=await res.json();
     const data=inventory();
     const wanted=new Set(data.objects.flatMap(o=>o.destination.keys));
+    if(env.NN_VERIFY_RELEASE==='1') console.log('KV counts',Boolean(stats.complete),Number(stats.unknown),stats.originalKeys.length,stats.originalKeys.filter(k=>wanted.has(k)).length,stats.parts);
     if(!stats.complete||stats.unknown||stats.originalKeys.length!==wanted.size||stats.originalKeys.some(k=>!wanted.has(k)))
       throw Error('Storage reconciliation required');
     return {bytes:data.objects.reduce((sum,o)=>sum+o.metadata.size,0)+stats.uploaded,originalParts:wanted.size,
@@ -117,7 +118,7 @@ function storage(env=process.env,send=fetch) {
       throw error;
     }
   }
-  return {locate,upload,usage,discard,...(env.NN_ENV==='isolated'?{
+  return {locate,upload,usage,discard,...((env.NN_ENV==='isolated'||env.NN_VERIFY_RELEASE==='1')?{
     auditLink:(o,expired=false)=>ticket('GET',o.localPath,o.metadata.size,false,undefined,expired?-10000:120000)
   }:{})};
 }

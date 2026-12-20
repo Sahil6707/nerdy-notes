@@ -25,17 +25,14 @@ async function verify(){
   console.log('Release inventory',notes.length,'notes',receipts,'purchase records');
   require('./references').plan(report,notes);
   console.log('Release source mapping verified');
-  const usage=await store.usage();
-  if(usage.originalParts!==29||usage.uploadParts!==0) throw Error('Inventory drift');
-  console.log('Release mapping and signed storage access verified');
-  const queue=report.objects.filter(o=>o.note);
+  const queue=report.objects.slice();
   let checked=0;
   await Promise.all(Array.from({length:3},async()=>{
     while(queue.length){
       const o=queue.shift();
       const doc=notes.find(n=>String(n._id)===o.note._id);
-      for(const download of [false,true]){
-        const res=await fetch(store.locate(doc,download),{redirect:'error',signal:AbortSignal.timeout(90000)});
+      for(const download of (o.note?[false,true]:[false])){
+        const res=await fetch(o.note?store.locate(doc,download):store.auditLink(o),{redirect:'error',signal:AbortSignal.timeout(90000)});
         const disposition=res.headers.get('content-disposition')||'';
         if(res.status!==200)console.error('Release delivery status',res.status);
         if(res.status!==200||!disposition.startsWith(download?'attachment':'inline')||
@@ -49,5 +46,8 @@ async function verify(){
     }
   }));
   console.log('Release verified PDF responses',checked);
+  const usage=await store.usage();
+  if(usage.originalParts!==29||usage.uploadParts!==0) throw Error('Inventory drift');
+  console.log('Release mapping and signed storage access verified');
 }
 module.exports={inventory,verify};
